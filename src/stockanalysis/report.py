@@ -5,6 +5,7 @@ from __future__ import annotations
 import math
 from datetime import date
 
+import numpy as np
 import pandas as pd
 
 from . import benchmark as bm
@@ -304,4 +305,106 @@ def render_market(panel: pd.DataFrame) -> str:
             "带金融子公司的工业企业杠杆偏大。",
             "- 4.1–4.3 的检验只到 ROA 层面，没有像原文那样控制更多变量，只用来核对方向和大致幅度。",
             ""]
+    return "\n".join(out)
+
+
+# ---------------- 净利润样本外预测报告 ----------------
+
+FIVE = {320193: "AAPL", 21344: "KO", 104169: "WMT", 789019: "MSFT", 18230: "CAT"}
+SIZE_GROUPS = [("全部公司", 0), ("总资产 ≥ 10 亿美元", 1e9), ("总资产 ≥ 100 亿美元", 1e10)]
+
+
+def render_forecast(res: pd.DataFrame, companies: dict[int, str] = FIVE) -> str:
+    from . import forecast as fc
+
+    models = list(fc.MODELS)
+    out = ["# 过去的财报和行业供需，能预测下一年的净利润吗？", "",
+           f"- 生成日期：{date.today()}；数据：SEC EDGAR XBRL（全市场面板，含已退市公司）",
+           "- 不用股价。本报告是研究资料，不构成投资建议。", "",
+           "## 一、方法", "",
+           "- 在第 t 年年报公布后预测 t+1 年净利润。所有变量除以 t 年末总资产，误差也以总资产的百分比计。",
+           f"- 回归模型在全市场（非金融、收入和总资产 ≥ 1000 万美元）用过去最多 {fc.TRAIN_YEARS} 年的数据估计，"
+           "只用预测时已经公布的数据，每年重新估计一次。",
+           "- 不在单家公司上拟合：单家公司只有十几年数据，拟合十几个系数会严重过拟合。",
+           f"- 预测起点 {int(res['origin'].min())}–{int(res['origin'].max())}，"
+           f"即预测 {int(res['origin'].min()) + 1}–{int(res['origin'].max()) + 1} 年。", "",
+           "| 模型 | 包含的信息 |", "|---|---|"]
+    for m, (desc, cols) in fc.MODELS.items():
+        out.append(f"| {m} | {desc}" + (f"（变量：{', '.join(cols)}）" if cols else "") + " |")
+    out += ["", "变量：e = 净利润/总资产；neg = 亏损哑变量；b = 股东权益/总资产；acc = 应计/总资产；"
+            "div、dd = 分红及是否分红；e_l1、e_l2 = 前一、二年净利润/当年总资产；rev_g = 公司收入增长；"
+            "ind_g = 同 SIC 两位码其他公司合计收入增长；d_ato、d_gm = 资产周转率和毛利率的变化。", ""]
+
+    # 5 家公司
+    f = res[res["cik"].isin(companies)].copy()
+    f["tk"] = f["cik"].map(companies)
+    out += ["## 二、5 家公司的逐年结果（十亿美元）", ""]
+    show = ["M0", "M3", "M7", "M8"]
+    for cik, tk in companies.items():
+        g = f[f["cik"] == cik].sort_values("origin")
+        if g.empty:
+            continue
+        out += [f"### {tk}", "", "| 预测年 | 实际净利润 | " +
+                " | ".join(f"{m} 预测" for m in show) + " | " +
+                " | ".join(f"{m} 误差" for m in show) + " |",
+                "|---:|---:|" + "---:|" * (2 * len(show))]
+        for _, r in g.iterrows():
+            actual = r["ni_next"]
+            preds = [r[m] * r["ta"] for m in show]
+            errs = [abs(p - actual) / abs(actual) if actual else np.nan for p in preds]
+            out.append(f"| {int(r['origin']) + 1} | {actual / 1e9:.1f} | " +
+                       " | ".join(f"{p / 1e9:.1f}" for p in preds) + " | " +
+                       " | ".join(f"{e * 100:.0f}%" for e in errs) + " |")
+        out.append("")
+    out += ["误差 = |预测 − 实际| ÷ |实际净利润|。", "",
+            "### 5 家公司汇总", ""]
+    head = "| 模型 | " + " | ".join(companies.values()) + " | 5 家合计 |"
+    sep = "|---|" + "---:|" * (len(companies) + 1)
+    ape_rows, ae_rows, win_rows = [], [], []
+    base_ae = (f["M0"] - f["y"]).abs()
+    for m in models:
+        ape = (f[m] * f["ta"] - f["ni_next"]).abs() / f["ni_next"].abs()
+        ae = (f[m] - f["y"]).abs()
+        win = (ae < base_ae).astype(float)
+        for rows, ser, agg, fmt in ((ape_rows, ape, "median", "{:.1f}%"), (ae_rows, ae, "mean", "{:.2f}%"),
+                                    (win_rows, win, "mean", "{:.0f}%")):
+            by = ser.groupby(f["tk"]).agg(agg)
+            total = getattr(ser, agg)()
+            rows.append(f"| {m} | " + " | ".join(fmt.format(by.get(tk, np.nan) * 100) for tk in companies.values())
+                        + " | " + fmt.format(total * 100) + " |")
+    out += ["相对实际净利润的**中位**绝对百分比误差（净利润接近 0 的年份百分比误差会极大，所以用中位数）：", "",
+            head, sep] + ape_rows + ["", "占 t 年总资产的平均绝对误差：", "", head, sep] + ae_rows
+    out += ["", "比随机游走（M0）更准的年份比例：", "", head, sep] + win_rows[1:] + [""]
+
+    # 全市场
+    out += ["## 三、全市场结果", "",
+            "5 家公司、每家约 11–12 年，样本太少，不能下结论。下面是全部公司的样本外结果。"
+            "各模型用同一批公司-年比较。", ""]
+    for label, lo in SIZE_GROUPS:
+        s = fc.error_summary(res[res["ta"] >= lo], models)
+        out += [f"### {label}（{int(s['样本数'].iloc[0])} 个公司-年）", "",
+                "| 模型 | 平均绝对误差 | 中位绝对误差 | 比随机游走更准的比例 | 相对随机游走的平均误差变化 | t 值 |",
+                "|---|---:|---:|---:|---:|---:|"]
+        for _, r in s.iterrows():
+            t = "—" if pd.isna(r["t 值（按年）"]) else f"{r['t 值（按年）']:.1f}"
+            win = "—" if r["模型"] == "M0" else f"{r['比随机游走更准的比例'] * 100:.0f}%"
+            out.append(f"| {r['模型']} | {r['平均绝对误差'] * 100:.2f}% | {r['中位绝对误差'] * 100:.2f}% | "
+                       f"{win} | {r['相对随机游走的误差变化'] * 100:+.2f} 个百分点 | {t} |")
+        out.append("")
+    out += ["误差以 t 年总资产的百分比计。t 值：先求每年的平均误差差值，再对年份做 t 检验"
+            "（同一年的公司受同样的宏观冲击，不能当成独立样本）。负值表示比随机游走更准。"
+            "全部公司组的平均误差被极少数总资产很小、亏损巨大的公司主导，看中位数更有意义。", ""]
+
+    coefs = res.attrs.get("coefs", {})
+    origin = max(int(k.split(":")[0]) for k in coefs) if coefs else None
+    if origin:
+        names = [m for m in ("M5", "M7", "M8") if f"{origin}:{m}" in coefs]
+        allv = list(dict.fromkeys(v for m in names for v in coefs[f"{origin}:{m}"]))
+        out += [f"## 四、回归系数（预测起点 {origin}，用 {origin - fc.TRAIN_YEARS}–{origin - 1} 年数据估计）", "",
+                "| 变量 | " + " | ".join(names) + " |", "|---|" + "---:|" * len(names)]
+        for v in allv:
+            out.append(f"| {v} | " + " | ".join(
+                f"{coefs[f'{origin}:{m}'][v]:.3f}" if v in coefs[f"{origin}:{m}"] else "" for m in names) + " |")
+        out += ["", "M7、M8 的因变量是（明年 − 今年）÷ 总资产，所以系数表示对\"变化\"的影响。"
+                "dev5 的系数约等于 −（每年向自身均值回归的比例）。", ""]
     return "\n".join(out)
