@@ -1,0 +1,29 @@
+# AMD 占位。v8 框架第 8 节：AMD 的价格、结构和成本没有研究，「13.79 美元对 17.61 美元」在补上价格和成本以前不宜发。
+# 这里只记录已知的数和缺的输入。引擎（stockanalysis.supplychain.amd）遇到 unverified 的定价输入会拒绝演算，
+# CLI 也不会生成 AMD 报告。补齐下面 [pricing] 三项并改成 verified 之前，不要把 AMD 的结论当成已核验。
+
+[meta]
+company = "Advanced Micro Devices"
+ticker = "AMD"
+period = "2027 日历年"
+as_of = "2026-11-29"
+placeholder = true
+origin = "01-substrate-limit/materials/framework-v8.md §8；02 核对表 B3、F 节"
+
+# ---------------------------------------------------------------- 只按出货量的旧结果（价格和成本按不变）
+[volume_only]
+eps_2027_model = { value = 13.7945, unit = "USD", status = "derived", basis = "模型输出", src = ["MODEL-V41"], as_of = "2026-11-25", formula = "v4.1 headline.csv amd.eps_2027 = 13.794454；只动了出货量，单价、结构和成本都按 2026 年不变，所以不能和英伟达 v8 的 13.93 比" }
+share_of_plan = { value = 0.7258, unit = "ratio", status = "derived", basis = "模型输出", src = ["MODEL-V41"], as_of = "2026-11-25", formula = "v4.1 accel.csv：MI450 系列出货 0.6774 ÷ 计划 0.9333 = 72.6%" }
+consensus_eps_2027 = { value = 17.61, unit = "USD", status = "verified", basis = "行情网站", src = ["AMD-038"], as_of = "2026-11-25", note = "下一财年每股盈利一致预期" }
+
+# ---------------------------------------------------------------- 已知的成本侧事实
+[known]
+gm_q3_26 = { value = 0.56, unit = "ratio", status = "verified", basis = "一手", src = ["AMD-011"], as_of = "2026-11-03", note = "3Q26 非 GAAP 毛利率" }
+gm_q4_26_guide = { value = 0.55, unit = "ratio", status = "verified", basis = "一手", src = ["AMD-023"], as_of = "2026-11-03", note = "4Q26 非 GAAP 毛利率指引，比第三季度低 1 个百分点" }
+mi455x_hbm_gb = { value = 432, unit = "GB", status = "unverified", basis = "摘要", src = ["HBM-049"], as_of = "2026-11-25", note = "MI455X 每颗 432 GB HBM4，比 Rubin 多 50%；产品页只取得搜索摘要" }
+
+# ---------------------------------------------------------------- 定价输入：全部未核验，占位
+[pricing]
+price_increase_2027 = { value = nan, unit = "ratio", status = "unverified", basis = "未核实", src = ["V8-FRAME"], as_of = "2026-11-29", note = "AMD 2027 年的涨价幅度：没有找到来源（占位）" }
+mi455x_revenue_per_gpu_k = { value = nan, unit = "USD_k", status = "unverified", basis = "未核实", src = ["V8-FRAME"], as_of = "2026-11-29", note = "MI455X 每颗收入：没有核实来源（占位）" }
+hbm4_contract_increase_2027 = { value = nan, unit = "ratio", status = "unverified", basis = "未核实", src = ["V8-FRAME"], as_of = "2026-11-29", note = "AMD 拿到的 2027 年 HBM4 合约价涨幅：没有核实来源（占位）。不能直接套用英伟达一侧的 +70%" }
