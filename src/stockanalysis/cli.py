@@ -4,6 +4,7 @@ uv run stockanalysis report AAPL KO   单公司报告 → reports/<TICKER>.md
 uv run stockanalysis panel            用 SEC 批量包构建全市场面板
 uv run stockanalysis market           全市场基准报告 → reports/market_benchmark.md
 uv run stockanalysis forecast         净利润样本外预测 → reports/earnings_forecast.md
+uv run stockanalysis chain NVDA       半导体产业链 + 重点公司 → reports/semiconductor_chain.md
 """
 
 from __future__ import annotations
@@ -11,7 +12,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from .data import sec
+from .data import sec, xbrl
 from .report import render, render_forecast, render_market
 from .statements import build_statements
 from .universe import PANEL, build_all, load_panel
@@ -21,10 +22,11 @@ REPORTS = Path(__file__).resolve().parents[2] / "reports"
 
 def analyze(ticker: str, out_dir: Path = REPORTS, panel=None) -> Path:
     cik = sec.ticker_to_cik(ticker)
-    st = build_statements(sec.company_facts(cik))
+    facts, notes = xbrl.fill_missing_annuals(cik, sec.company_facts(cik))
+    st = build_statements(facts)
     sub = sec.submissions(cik)
     sic = int(sub["sic"]) if sub.get("sic") else None
-    md = render(st, sic=sic, sic_desc=sub.get("sicDescription", ""), panel=panel)
+    md = render(st, sic=sic, sic_desc=sub.get("sicDescription", ""), panel=panel, notes=notes)
     out_dir.mkdir(parents=True, exist_ok=True)
     path = out_dir / f"{ticker.upper()}.md"
     path.write_text(md)
@@ -41,6 +43,9 @@ def main() -> None:
     p.add_argument("--workers", type=int, default=6)
     p.add_argument("--keep-submissions-zip", action="store_true")
     sub.add_parser("forecast", help="净利润样本外预测检验")
+    c = sub.add_parser("chain", help="半导体产业链报告")
+    c.add_argument("focus", nargs="?", default="NVDA")
+    c.add_argument("--out", type=Path, default=REPORTS)
     m = sub.add_parser("market", help="全市场基准报告")
     m.add_argument("--out", type=Path, default=REPORTS)
     args = ap.parse_args()
@@ -59,6 +64,21 @@ def main() -> None:
         REPORTS.mkdir(parents=True, exist_ok=True)
         path = REPORTS / "earnings_forecast.md"
         path.write_text(render_forecast(res))
+        print(path)
+    elif args.cmd == "chain":
+        from . import supply_chain as sc
+        from .chain_report import render_chain
+        firms, failed = sc.load_chain()
+        focus = args.focus.upper()
+        if focus not in firms:
+            raise SystemExit(f"{focus} 不在产业链样本里（见 supply_chain.SEGMENTS）")
+        disc = sc.disclosures(firms[focus].st.cik)
+        inv, dist = sc.inventory_signal_test(load_panel()) if PANEL.exists() else (None, None)
+        if inv is None:
+            print("提示：没有全市场面板，跳过存货信号的全市场复验。")
+        args.out.mkdir(parents=True, exist_ok=True)
+        path = args.out / "semiconductor_chain.md"
+        path.write_text(render_chain(firms, focus, disc, inv, failed, dist))
         print(path)
     elif args.cmd == "market":
         args.out.mkdir(parents=True, exist_ok=True)

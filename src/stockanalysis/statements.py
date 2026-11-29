@@ -1,7 +1,8 @@
 """把 SEC companyfacts（XBRL）整理成标准化的年度三张表。
 
 规则：
-- 只用 10-K / 10-K/A 里的数据。
+- 美国公司只用 10-K / 10-K/A 里的数据；外国公司（20-F）用 20-F 里的数据，
+  会计准则（US GAAP 或 IFRS）和报告货币按公司自动识别，见 detect_basis。
 - 期间类科目（利润表、现金流量表）只取长度约一年的期间（340–390 天）。
 - 时点类科目（资产负债表）只取落在财年末日期上的值。
 - 同一期间有多次披露时，取最晚提交的值（即重述后的口径）。
@@ -17,7 +18,20 @@ from datetime import date
 import pandas as pd
 
 ANNUAL_FORMS = {"10-K", "10-K/A", "10-KT"}
+FOREIGN_ANNUAL_FORMS = {"20-F", "20-F/A"}
 MIN_DAYS, MAX_DAYS = 340, 390
+
+
+@dataclass(frozen=True)
+class Basis:
+    """从 companyfacts 里取数的口径：会计准则分类标准、货币、年报表格。"""
+
+    taxonomy: str = "us-gaap"
+    unit: str = "USD"
+    forms: frozenset[str] = frozenset(ANNUAL_FORMS)
+
+
+US_BASIS = Basis()
 
 # 每个标准科目：(是否时点类, [备选标签组...])
 Alt = tuple[str, ...]
@@ -135,6 +149,98 @@ CONCEPTS: dict[str, tuple[bool, list[Alt]]] = {
     "liabilities_and_equity": (True, [("LiabilitiesAndStockholdersEquity",)]),
 }
 
+# IFRS 公司（台积电、联电、日月光、格芯等 20-F 公司）。键和 CONCEPTS 一致。
+IFRS_CONCEPTS: dict[str, tuple[bool, list[Alt]]] = {
+    "revenue": (False, [("Revenue",), ("RevenueFromContractsWithCustomers",)]),
+    "cogs": (False, [("CostOfSales",)]),
+    "gross_profit": (False, [("GrossProfit",)]),
+    "sga": (False, [("SellingGeneralAndAdministrativeExpense",),
+                    ("GeneralAndAdministrativeExpense", "SellingExpense")]),
+    "rnd": (False, [("ResearchAndDevelopmentExpense",)]),
+    "operating_income": (False, [("ProfitLossFromOperatingActivities",)]),
+    "interest_expense": (False, [("InterestExpense",), ("FinanceCosts",)]),
+    "interest_income": (False, [("InterestRevenueCalculatedUsingEffectiveInterestMethod",),
+                                ("FinanceIncome",)]),
+    "pretax_income": (False, [("ProfitLossBeforeTax",)]),
+    "income_tax": (False, [("IncomeTaxExpenseContinuingOperations",)]),
+    "net_income": (False, [("ProfitLossAttributableToOwnersOfParent",), ("ProfitLoss",)]),
+    "da": (False, [("DepreciationAndAmortisationExpense",),
+                   ("AdjustmentsForDepreciationAndAmortisationExpense",),
+                   ("DepreciationExpense",)]),
+    "cfo": (False, [("CashFlowsFromUsedInOperatingActivities",)]),
+    "capex": (False, [("PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities",)]),
+    "sbc": (False, [("AdjustmentsForSharebasedPayments",)]),
+    "dividends": (False, [("DividendsPaidClassifiedAsFinancingActivities",)]),
+    "buybacks": (False, [("PaymentsToAcquireOrRedeemEntitysShares",)]),
+    "cash": (True, [("CashAndCashEquivalents",)]),
+    "st_investments": (True, [
+        ("CurrentFinancialAssetsAtAmortisedCost", "CurrentFinancialAssetsAtFairValueThroughProfitOrLoss",
+         "CurrentFinancialAssetsAtFairValueThroughOtherComprehensiveIncome"),
+        ("CurrentFinancialAssetsAtFairValueThroughProfitOrLoss",
+         "CurrentFinancialAssetsAtFairValueThroughOtherComprehensiveIncome"),
+        ("CurrentFinancialAssetsAtFairValueThroughOtherComprehensiveIncome",),
+    ]),
+    "lt_investments": (True, [
+        ("NoncurrentFinancialAssetsAtAmortisedCost",
+         "NoncurrentFinancialAssetsAtFairValueThroughProfitOrLoss",
+         "NoncurrentFinancialAssetsAtFairValueThroughOtherComprehensiveIncome"),
+        ("NoncurrentFinancialAssetsAtFairValueThroughOtherComprehensiveIncome",),
+    ]),
+    "receivables": (True, [("CurrentTradeReceivables",), ("TradeAndOtherCurrentReceivables",)]),
+    "inventory": (True, [("Inventories",)]),
+    "current_assets": (True, [("CurrentAssets",)]),
+    "ppe": (True, [("PropertyPlantAndEquipment",)]),
+    "total_assets": (True, [("Assets",)]),
+    "accounts_payable": (True, [("TradeAndOtherCurrentPayablesToTradeSuppliers",),
+                                ("CurrentTradePayables",), ("TradeAndOtherCurrentPayables",)]),
+    "current_liabilities": (True, [("CurrentLiabilities",)]),
+    "debt_current": (True, [
+        ("ShorttermBorrowings", "CurrentPortionOfLongtermBorrowings",
+         "CurrentBondsIssuedAndCurrentPortionOfNoncurrentBondsIssued"),
+        ("CurrentBondsIssuedAndCurrentPortionOfNoncurrentBondsIssued", "CurrentPortionOfLongtermBorrowings"),
+        ("CurrentPortionOfLongtermBorrowings",),
+        ("ShorttermBorrowings",),
+    ]),
+    "debt_noncurrent": (True, [
+        ("NoncurrentPortionOfNoncurrentBondsIssued", "LongtermBorrowings"),
+        ("LongtermBorrowings",),
+        ("NoncurrentPortionOfNoncurrentLoansReceived",),
+    ]),
+    "total_liabilities": (True, [("Liabilities",)]),
+    "equity": (True, [("EquityAttributableToOwnersOfParent",)]),
+    "minority_interest": (True, [("NoncontrollingInterests",)]),
+    "retained_earnings": (True, [("RetainedEarnings",)]),
+    "liabilities_and_equity": (True, [("EquityAndLiabilities",)]),
+}
+assert IFRS_CONCEPTS.keys() == CONCEPTS.keys()
+
+
+def detect_basis(facts: dict) -> Basis:
+    """按公司实际披露选择口径。
+
+    有 10-K 美元收入数据的，用 US GAAP + 美元 + 10-K（美国公司）；
+    否则看 20-F：优先 US GAAP，没有再用 IFRS；货币取 20-F 里收入数据最多的那种
+    （台积电的 20-F 同时有新台币原值和少量美元折算值，应取新台币）。
+    """
+    f = facts.get("facts", {})
+    revenue_tags = {"us-gaap": [a[0] for a in CONCEPTS["revenue"][1]],
+                    "ifrs-full": [a[0] for a in IFRS_CONCEPTS["revenue"][1]]}
+
+    def unit_counts(tax: str, forms: set[str]) -> dict[str, int]:
+        counts: dict[str, int] = {}
+        for tag in revenue_tags[tax]:
+            for unit, xs in f.get(tax, {}).get(tag, {}).get("units", {}).items():
+                counts[unit] = counts.get(unit, 0) + sum(x.get("form") in forms for x in xs)
+        return {u: n for u, n in counts.items() if n}
+
+    if unit_counts("us-gaap", ANNUAL_FORMS).get("USD"):
+        return US_BASIS
+    for tax in ("us-gaap", "ifrs-full"):
+        counts = unit_counts(tax, FOREIGN_ANNUAL_FORMS)
+        if counts:
+            return Basis(tax, max(counts, key=counts.get), frozenset(FOREIGN_ANNUAL_FORMS))
+    return US_BASIS
+
 
 # 总额类科目：有的公司会用优先级更高的标签披露一个很小的附注项目，
 # 所以在所有备选标签里取当年绝对值最大的那个。
@@ -150,6 +256,11 @@ class Statements:
     table: pd.DataFrame
     fiscal_year_end: dict[int, date]
     provenance: dict[str, dict[int, str]] = field(default_factory=dict)
+    basis: Basis = US_BASIS
+
+    @property
+    def currency(self) -> str:
+        return self.basis.unit
 
     def tags_used(self, item: str) -> list[str]:
         return sorted(set(self.provenance.get(item, {}).values()))
@@ -160,14 +271,14 @@ def _fiscal_year(end: date) -> int:
     return end.year - 1 if end.month <= 5 else end.year
 
 
-def _annual_facts(facts: dict, tag: str, instant: bool) -> dict[date, float]:
+def _annual_facts(facts: dict, tag: str, instant: bool, basis: Basis = US_BASIS) -> dict[date, float]:
     """返回 {期末日期: 值}，同一期末取最晚提交的。"""
-    node = facts.get("facts", {}).get("us-gaap", {}).get(tag)
-    if not node or "USD" not in node.get("units", {}):
+    node = facts.get("facts", {}).get(basis.taxonomy, {}).get(tag)
+    if not node or basis.unit not in node.get("units", {}):
         return {}
     best: dict[date, tuple[str, float]] = {}
-    for x in node["units"]["USD"]:
-        if x.get("form") not in ANNUAL_FORMS:
+    for x in node["units"][basis.unit]:
+        if x.get("form") not in basis.forms:
             continue
         end = date.fromisoformat(x["end"])
         if not instant:
@@ -184,12 +295,12 @@ def _annual_facts(facts: dict, tag: str, instant: bool) -> dict[date, float]:
     return {k: v for k, (_, v) in best.items()}
 
 
-def _fiscal_year_ends(facts: dict) -> dict[int, date]:
+def _fiscal_year_ends(facts: dict, concepts=CONCEPTS, basis: Basis = US_BASIS) -> dict[int, date]:
     """用收入、净利润等年度期间的期末日期确定每个财年的结束日。"""
     ends: dict[int, date] = {}
     for item in ("revenue", "net_income", "cfo"):
-        for alt in CONCEPTS[item][1]:
-            for d in _annual_facts(facts, alt[0], instant=False):
+        for alt in concepts[item][1]:
+            for d in _annual_facts(facts, alt[0], instant=False, basis=basis):
                 fy = _fiscal_year(d)
                 if fy not in ends or d > ends[fy]:
                     ends[fy] = d
@@ -204,8 +315,10 @@ def _match_date(values: dict[date, float], fy_end: date) -> float | None:
     return min(near)[1] if near else None
 
 
-def build_statements(facts: dict) -> Statements:
-    fy_ends = _fiscal_year_ends(facts)
+def build_statements(facts: dict, basis: Basis | None = None) -> Statements:
+    basis = basis or detect_basis(facts)
+    concepts = IFRS_CONCEPTS if basis.taxonomy == "ifrs-full" else CONCEPTS
+    fy_ends = _fiscal_year_ends(facts, concepts, basis)
     rows: dict[int, dict[str, float]] = {fy: {} for fy in fy_ends}
     provenance: dict[str, dict[int, str]] = {}
     cache: dict[tuple[str, bool], dict[date, float]] = {}
@@ -213,7 +326,7 @@ def build_statements(facts: dict) -> Statements:
     def series(tag: str, instant: bool) -> dict[date, float]:
         key = (tag, instant)
         if key not in cache:
-            cache[key] = _annual_facts(facts, tag, instant)
+            cache[key] = _annual_facts(facts, tag, instant, basis)
         return cache[key]
 
     def lookup(tag: str, instant: bool, fy_end: date) -> float | None:
@@ -229,7 +342,7 @@ def build_statements(facts: dict) -> Statements:
                 total += -v if tag.startswith("-") else v
         return total
 
-    for item, (instant, alts) in CONCEPTS.items():
+    for item, (instant, alts) in concepts.items():
         for fy, fy_end in fy_ends.items():
             found = [(alt, v) for alt in alts if (v := value_of(alt, instant, fy_end)) is not None]
             if not found:
@@ -250,6 +363,7 @@ def build_statements(facts: dict) -> Statements:
         table=table,
         fiscal_year_end=fy_ends,
         provenance=provenance,
+        basis=basis,
     )
 
 
