@@ -1,4 +1,9 @@
-"""命令行：uv run stockanalysis AAPL KO ... → reports/<TICKER>.md"""
+"""命令行。
+
+uv run stockanalysis report AAPL KO   单公司报告 → reports/<TICKER>.md
+uv run stockanalysis panel            用 SEC 批量包构建全市场面板
+uv run stockanalysis market           全市场基准报告 → reports/market_benchmark.md
+"""
 
 from __future__ import annotations
 
@@ -6,18 +11,19 @@ import argparse
 from pathlib import Path
 
 from .data import sec
-from .report import render
+from .report import render, render_market
 from .statements import build_statements
+from .universe import PANEL, build_all, load_panel
 
 REPORTS = Path(__file__).resolve().parents[2] / "reports"
 
 
-def analyze(ticker: str, out_dir: Path = REPORTS) -> Path:
+def analyze(ticker: str, out_dir: Path = REPORTS, panel=None) -> Path:
     cik = sec.ticker_to_cik(ticker)
     st = build_statements(sec.company_facts(cik))
     sub = sec.submissions(cik)
     sic = int(sub["sic"]) if sub.get("sic") else None
-    md = render(st, sic=sic, sic_desc=sub.get("sicDescription", ""))
+    md = render(st, sic=sic, sic_desc=sub.get("sicDescription", ""), panel=panel)
     out_dir.mkdir(parents=True, exist_ok=True)
     path = out_dir / f"{ticker.upper()}.md"
     path.write_text(md)
@@ -26,11 +32,30 @@ def analyze(ticker: str, out_dir: Path = REPORTS) -> Path:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description="用 SEC 10-K 数据做公司基本面分析")
-    ap.add_argument("tickers", nargs="+")
-    ap.add_argument("--out", type=Path, default=REPORTS)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    r = sub.add_parser("report", help="单公司报告")
+    r.add_argument("tickers", nargs="+")
+    r.add_argument("--out", type=Path, default=REPORTS)
+    p = sub.add_parser("panel", help="构建全市场面板")
+    p.add_argument("--workers", type=int, default=6)
+    p.add_argument("--keep-submissions-zip", action="store_true")
+    m = sub.add_parser("market", help="全市场基准报告")
+    m.add_argument("--out", type=Path, default=REPORTS)
     args = ap.parse_args()
-    for tk in args.tickers:
-        print(analyze(tk, args.out))
+
+    if args.cmd == "report":
+        panel = load_panel() if PANEL.exists() else None
+        if panel is None:
+            print("提示：没有全市场面板，报告里不含市场和行业比较。先运行 stockanalysis panel。")
+        for tk in args.tickers:
+            print(analyze(tk, args.out, panel))
+    elif args.cmd == "panel":
+        build_all(workers=args.workers, delete_submissions_zip=not args.keep_submissions_zip)
+    elif args.cmd == "market":
+        args.out.mkdir(parents=True, exist_ok=True)
+        path = args.out / "market_benchmark.md"
+        path.write_text(render_market(load_panel()))
+        print(path)
 
 
 if __name__ == "__main__":
