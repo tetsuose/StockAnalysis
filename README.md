@@ -1,16 +1,39 @@
 # StockAnalysis
 
-用经过实证检验的方法分析股票基本面。
+用经过实证检验的方法分析公司基本面。当前阶段只分析公司经营与财务，不涉及股价。
 
 ## 原则
 
 - 只采用有同行评审论文支撑、并经过独立复制的方法。
-- 检验口径从严：价值加权、排除微盘股、t ≥ 3、样本外检验、扣除交易成本。
-- 结论只针对组合层面的平均效果，不声称能预测单只股票。
+- 每个数字都能追溯到 SEC 10-K 里的具体 XBRL 标签。
+- 结论注明适用范围和数据限制。
 
 ## 文档
 
-- [实证有效的基本面分析方法：文献综述](docs/research/empirical-fundamental-methods.md)
+- [公司基本面分析框架（不涉及股价）](docs/research/fundamental-analysis-framework.md)：当前使用的框架与文献依据
+- [股票收益预测方法文献综述](docs/research/empirical-fundamental-methods.md)：涉及股价的方法，后续阶段参考
+
+## 使用
+
+```bash
+uv sync
+uv run stockanalysis AAPL KO WMT   # 生成 reports/<TICKER>.md
+uv run pytest
+```
+
+数据来自 SEC EDGAR 免费接口，下载后缓存在 `data/raw/sec/`（不入库）。
+可以用环境变量 `SEC_USER_AGENT` 设置请求头里的联系方式。
+
+## 代码结构
+
+| 文件 | 作用 |
+|---|---|
+| `src/stockanalysis/data/sec.py` | 下载 SEC 数据并缓存 |
+| `src/stockanalysis/statements.py` | XBRL → 标准化年度三张表，记录每个科目的标签来源 |
+| `src/stockanalysis/reformulate.py` | Penman 报表重构：经营与融资分开，ROCE 拆分 |
+| `src/stockanalysis/metrics.py` | 分层指标：需求、议价能力、经营效率、杠杆、盈利质量 |
+| `src/stockanalysis/stability.py` | 时间维度：稳定性、持续性、样本外可预测性 |
+| `src/stockanalysis/report.py` | 生成 Markdown 报告 |
 
 ## 免责声明
 
