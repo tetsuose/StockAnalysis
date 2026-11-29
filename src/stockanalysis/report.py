@@ -87,7 +87,7 @@ def _flags(st: Statements, m: pd.DataFrame, sic: int | None) -> list[str]:
 
 
 def render(st: Statements, sic: int | None = None, sic_desc: str = "",
-           panel: pd.DataFrame | None = None) -> str:
+           panel: pd.DataFrame | None = None, notes: list[str] = ()) -> str:
     t = st.table
     m = compute_metrics(t)
     r = reformulate(t)
@@ -100,20 +100,25 @@ def render(st: Statements, sic: int | None = None, sic_desc: str = "",
         out.append(f"- 行业：SIC {sic} {sic_desc}")
     out.append(f"- 财年范围：{int(recent[0])}–{int(recent[-1])}"
                f"（最近财年截止 {st.fiscal_year_end[int(recent[-1])]}）")
-    out.append(f"- 生成日期：{date.today()}；数据来源：SEC EDGAR XBRL 10-K")
+    form = "10-K" if "10-K" in st.basis.forms else "20-F"
+    out.append(f"- 生成日期：{date.today()}；数据来源：SEC EDGAR XBRL {form}")
     out.append("- 本报告只分析公司经营与财务，不涉及股价，不构成投资建议。")
     out.append("")
 
-    flags = _flags(st, m, sic)
+    flags = list(notes) + _flags(st, m, sic)
     out += ["## 需要注意", ""]
     out += [f"- {f}" for f in flags] if flags else ["- 没有触发预警。"]
     out.append("")
 
-    out += ["## 一、标准化三张表（十亿美元）", ""]
+    unit = "十亿美元" if st.currency == "USD" else f"十亿 {st.currency}"
+    if st.currency != "USD":
+        out += [f"金额单位是公司报告货币 {st.currency}（{st.basis.taxonomy}，{form}），"
+                "比率不受货币影响。全市场比较只用美元 10-K 公司，所以对这家公司仅供参考。", ""]
+    out += [f"## 一、标准化三张表（{unit}）", ""]
     for title, rows in STATEMENT_ROWS.items():
         out += [f"### {title}", "", _table(tr, rows, lambda c: "bn"), ""]
 
-    out += ["## 二、报表重构：经营与融资分开（十亿美元）", "",
+    out += [f"## 二、报表重构：经营与融资分开（{unit}）", "",
             "金融资产 = 现金 + 短期投资 + 长期有价证券；金融负债 = 短期债务 + 长期债务。"
             "NOA = 经营资产 − 经营负债。OI = 净利润 + 税后净利息支出。", "",
             _table(rr, REFORM_ROWS, lambda c: "bn"), ""]

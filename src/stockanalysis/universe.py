@@ -19,7 +19,7 @@ from pathlib import Path
 import pandas as pd
 
 from .metrics import compute_metrics
-from .statements import build_statements
+from .statements import US_BASIS, build_statements
 
 ROOT = Path(__file__).resolve().parents[2]
 BULK = ROOT / "data" / "raw" / "sec" / "bulk"
@@ -79,7 +79,7 @@ def _process_chunk(args: tuple[str, list[str]]) -> pd.DataFrame | None:
                 facts = json.loads(z.read(name))
                 if "us-gaap" not in facts.get("facts", {}):
                     continue
-                st = build_statements(facts)
+                st = build_statements(facts, US_BASIS)  # 面板只收美元 10-K，和单位一致
                 t = st.table
                 if t.empty or t["revenue"].notna().sum() == 0:
                     continue
