@@ -12,7 +12,7 @@
    在全市场和半导体公司里分别复验。
 5. 重点公司（默认英伟达）的明细披露：分部、产品、地区、大客户、供应承诺、存货减值。
 
-文献和结论见 docs/research/semiconductor-supply-chain.md。
+文献和结论见 docs/research/semiconductor-chain.md。
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ from __future__ import annotations
 import html
 import re
 from dataclasses import dataclass, field
-from datetime import timedelta
+from datetime import date, datetime, timedelta
 
 import numpy as np
 import pandas as pd
@@ -311,16 +311,32 @@ def _plain_text(htm: bytes) -> str:
     return re.sub(r"\s+", " ", html.unescape(t))
 
 
+_SUPPLY_CHANGE = re.compile(
+    r"supply (?:and capacity )?commitments (?:increased )?from \$ ?([\d,.]+) ?(billion|million) last quarter "
+    r"to \$ ?([\d,.]+) ?(billion|million)", re.I)
+
+
+def _amount(num: str, unit: str) -> float:
+    return float(num.replace(",", "")) * (1e9 if unit.lower() == "billion" else 1e6)
+
+
+def supply_commitment_change(text: str) -> tuple[float, float] | None:
+    """10-Q 和业绩公告的写法："承诺从上季度的 X 增加到 Y"。返回 (上季度, 本季度)。"""
+    m = _SUPPLY_CHANGE.search(text)
+    return (_amount(m.group(1), m.group(2)), _amount(m.group(3), m.group(4))) if m else None
+
+
 def supply_obligations_from_text(text: str) -> float | None:
-    """年报正文里"未完成的存货采购和长期供应、产能承诺"金额。
+    """正文里"未完成的存货采购和长期供应、产能承诺"金额。
 
     XBRL 里没有统一的标签（英伟达几乎每年换一个），所以直接读正文这句话。
+    年报的写法是"余额为 X"；2027 财年起的 10-Q 改成"从上季度的 X 增加到 Y"，取 Y。
     """
     m = _SUPPLY_TEXT.search(text)
-    if not m:
-        return None
-    v = float(m.group(1).replace(",", ""))
-    return v * (1e9 if m.group(2).lower() == "billion" else 1e6)
+    if m:
+        return _amount(m.group(1), m.group(2))
+    ch = supply_commitment_change(text)
+    return ch[1] if ch else None
 
 
 def primary_document_text(f: xbrl.Filing) -> str:
@@ -330,6 +346,84 @@ def primary_document_text(f: xbrl.Filing) -> str:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(xbrl._get(base + f.primary_doc))
     return _plain_text(path.read_bytes())
+
+
+# 业绩公告：10-Q 要在业绩发布后几周才提交，这段时间里最新一季只有 8-K 附件（新闻稿、CFO 评论）
+
+@dataclass
+class EarningsRelease:
+    filing: xbrl.Filing
+    period_end: date | None
+    exhibits: list[str]          # 附件文件名
+    text: str                    # 全部附件正文，按文件名顺序拼接
+
+
+_PERIOD_ENDED = re.compile(r"(?:third|second|first|fourth) quarter (?:of fiscal \d{4} )?ended "
+                           r"([A-Z][a-z]+ \d{1,2}, \d{4})")
+
+
+def latest_earnings_release(cik: int) -> EarningsRelease | None:
+    """比最新 10-Q / 10-K 更新的业绩 8-K（第 2.02 项）；没有就返回 None。"""
+    r = sec.submissions(cik)["filings"]["recent"]
+    periodic = [r["filingDate"][i] for i, f in enumerate(r["form"]) if f in ("10-Q", "10-K", "20-F")]
+    last_periodic = max(periodic) if periodic else ""
+    for i, form in enumerate(r["form"]):
+        if form != "8-K" or "2.02" not in (r.get("items") or [""] * len(r["form"]))[i]:
+            continue
+        if r["filingDate"][i] <= last_periodic:
+            return None
+        f = xbrl.Filing(cik, r["accessionNumber"][i], form, r["reportDate"][i], r["filingDate"][i],
+                        r["primaryDocument"][i])
+        base = xbrl.ARCHIVE.format(cik=cik, acc=f.accession.replace("-", ""))
+        cache = xbrl.FILINGS_CACHE / str(cik) / f.accession
+        names_path = cache / "_exhibits.txt"
+        if names_path.exists():
+            names = names_path.read_text().split()
+        else:
+            import json
+            items = json.loads(xbrl._get(base + "index.json"))["directory"]["item"]
+            names = sorted(i["name"] for i in items if i["name"].endswith(".htm")
+                           and i["name"] != f.primary_doc and not re.fullmatch(r"R\d+\.htm", i["name"])
+                           and "index" not in i["name"])
+            cache.mkdir(parents=True, exist_ok=True)
+            names_path.write_text("\n".join(names))
+        texts = []
+        for n in names:
+            p = cache / n
+            if not p.exists():
+                p.write_bytes(xbrl._get(base + n))
+            texts.append(_plain_text(p.read_bytes()))
+        text = " ".join(texts)
+        m = _PERIOD_ENDED.search(text)
+        end = datetime.strptime(m.group(1), "%B %d, %Y").date() if m else None
+        return EarningsRelease(f, end, names, text)
+    return None
+
+
+def supply_commitments_quarterly(cik: int, release: EarningsRelease | None = None,
+                                 max_filings: int = 6) -> pd.Series:
+    """{期末日期: 供应和产能承诺}，来自最近几份 10-Q / 10-K 正文，加上更新的业绩公告。
+
+    "从上季度的 X 增加到 Y"里的 X 也记到上一季度（如果那一季没有自己的数）。
+    """
+    out: dict[date, float] = {}
+    prior: dict[date, float] = {}
+    docs = [(date.fromisoformat(f.report_date), primary_document_text(f))
+            for f in xbrl.annual_filings(cik, forms=("10-Q", "10-K"))[:max_filings]]
+    if release is not None and release.period_end is not None:
+        docs.insert(0, (release.period_end, release.text))
+    ends = sorted(d for d, _ in docs)
+    for end, text in docs:
+        v = supply_obligations_from_text(text)
+        if v is not None:
+            out[end] = v
+        ch = supply_commitment_change(text)
+        earlier = [d for d in ends if d < end]
+        if ch and earlier:
+            prior[earlier[-1]] = ch[0]
+    for d, v in prior.items():
+        out.setdefault(d, v)
+    return pd.Series(out, dtype=float).sort_index()
 
 
 @dataclass

@@ -87,7 +87,9 @@ def _flags(st: Statements, m: pd.DataFrame, sic: int | None) -> list[str]:
 
 
 def render(st: Statements, sic: int | None = None, sic_desc: str = "",
-           panel: pd.DataFrame | None = None, notes: list[str] = ()) -> str:
+           panel: pd.DataFrame | None = None, notes: list[str] = (),
+           extra_sections: list[str] | None = None) -> str:
+    """notes：放进「需要注意」的数据说明；extra_sections：附加在「数据来源」之前的 Markdown 小节（例如供应链指针）。默认都不加，报告不变。"""
     t = st.table
     m = compute_metrics(t)
     r = reformulate(t)
@@ -140,6 +142,8 @@ def render(st: Statements, sic: int | None = None, sic_desc: str = "",
 
     if panel is not None:
         out += _comparison_section(st, m, sic, panel)
+
+    out += list(extra_sections or [])
 
     out += ["## 数据来源（XBRL 标签）", "", "| 科目 | 使用的标签 |", "|---|---|"]
     for item in t.columns:

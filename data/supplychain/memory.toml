@@ -1,0 +1,164 @@
+# 美光（MU）与闪迪（SNDK）2027 年：需求 → 供给 → 合约价格 → 成本 → 季度利润 → 每股盈利。
+# 结构和数值来自 wafer-model-v4 的存储层（model/layers/memory.py、inputs/memory_v4_1.yaml，2026-11-26），
+# 结论核对按「晶圆到利润」系列 03-memory-cycle-mu-sndk/materials/number-check.md。字段定义见 README.md。
+# 日历对照：美光 FY27 = 2026-09 至 2027-08；模型的 2027 日历年 = FQ2-27 至 FQ1-28（2026-12 至 2027-11，早一个月）。
+#           闪迪 FY27 = 2026-07 至 2027-06；2027 日历年 = FQ3-27 至 FQ2-28。价格路径 q1..q4 = 日历 1Q27..4Q27。
+
+[meta]
+company = "Micron Technology / SanDisk"
+tickers = ["MU", "SNDK"]
+period = "2027 日历年（美光 FQ2-27 至 FQ1-28；闪迪 FQ3-27 至 FQ2-28）"
+as_of = "2026-11-26"
+origin = "wafer-model-v4/model/layers/memory.py 与 inputs/memory_v4_1.yaml；03 核对表"
+
+# ---------------------------------------------------------------- 行业 HBM：需求被载板卡住（接英伟达一侧的供给约束）
+[industry_hbm]
+hbm_used_bngb = { value = 30.193852353078974, unit = "bn_Gb", status = "derived", basis = "模型输出", src = ["MODEL-V41"], as_of = "2026-11-25", formula = "v4.1 加速器层：载板分配后各家实际出货 × 每颗 HBM 容量 × 8 ÷ 1000（不含良率缓冲）" }
+yield_buffer = { value = 1.111, unit = "x", status = "unverified", basis = "假设", src = ["REP-035"], as_of = "2026-11-24", note = "封装良率缓冲 11%" }
+supply_bngb = { value = 35.2, unit = "bn_Gb", status = "unverified", basis = "假设", src = ["REP-033"], as_of = "2026-11-24", note = "三家合计 2027 年 HBM 供给；按 TrendForce +65.7% 的口径约 37.6" }
+price_usd_per_gb = { value = 4.25, unit = "USD_per_Gb", status = "derived", basis = "推算", src = ["REP-036", "V8-K1"], as_of = "2026-11-18", formula = "TrendForce 2027 年 HBM4 每 Gb 3.00–5.50 美元的中点 (3.00 + 5.50) ÷ 2 = 4.25。注意：英伟达一侧 v8 的中心是 2.05 × 1.70 ≈ 3.49，两个模型口径不同" }
+mode = { value = "demand_capped", unit = "text", status = "unverified", basis = "假设", src = ["ASM-021"], as_of = "2026-11-25", note = "售出 = min(供给, 载板约束下的需求 × 良率缓冲)；乐观情形改为全部售出（长约、「售罄」）" }
+supply_scale = { value = 1.0, unit = "x", status = "unverified", basis = "假设", src = ["ASM-021"], as_of = "2026-11-25", note = "供给倍数，基准 1.0" }
+price_factor = { value = 1.0, unit = "x", status = "unverified", basis = "假设", src = ["ASM-021"], as_of = "2026-11-25", note = "价格倍数，基准 1.0；悲观情形 0.8" }
+v8_center_price_usd_per_gb = { value = 3.485, unit = "USD_per_Gb", status = "derived", basis = "推算", src = ["V8-K1"], as_of = "2026-11-29", formula = "英伟达一侧 v8 的中心口径：TrendForce 2026 年 HBM4 每 Gb 2.05 美元 × (1 + 70%) = 3.485。只用于口径冲突的敏感性，不进基准" }
+
+# ---------------------------------------------------------------- 2027 年合约价每季环比（市场价，未计合约缓冲），两家共用
+[price]
+dram_q1 = { value = 0.08, unit = "ratio_qoq", status = "unverified", basis = "假设", src = ["ASM-023", "HBM-060"], as_of = "2026-11-25", note = "常规 DRAM 1Q27。依据：4Q26 +10%–15%（TrendForce 9-30），涨幅逐季收窄、2027 下半年可能持平（TrendForce 11-25）；具体百分比是假设" }
+dram_q2 = { value = 0.04, unit = "ratio_qoq", status = "unverified", basis = "假设", src = ["ASM-023", "HBM-060"], as_of = "2026-11-25", note = "收窄" }
+dram_q3 = { value = 0.01, unit = "ratio_qoq", status = "unverified", basis = "假设", src = ["ASM-023", "HBM-060"], as_of = "2026-11-25", note = "下半年持平" }
+dram_q4 = { value = 0.00, unit = "ratio_qoq", status = "unverified", basis = "假设", src = ["ASM-023", "HBM-060"], as_of = "2026-11-25", note = "下半年持平" }
+nand_q1 = { value = -0.025, unit = "ratio_qoq", status = "derived", basis = "推算", src = ["HBM-052"], as_of = "2026-11-19", formula = "TrendForce：1Q27 NAND 合约价下降 0%–5%，取中点 −2.5%" }
+nand_q2 = { value = -0.06, unit = "ratio_qoq", status = "unverified", basis = "假设", src = ["ASM-024", "HBM-052"], as_of = "2026-11-25", note = "TrendForce：2Q27 起所有品类下降，没有给百分比" }
+nand_q3 = { value = -0.08, unit = "ratio_qoq", status = "unverified", basis = "假设", src = ["ASM-024", "HBM-052"], as_of = "2026-11-25", note = "TrendForce：降幅逐季扩大；供给 +25%–30% 对中国云厂商需求偏弱" }
+nand_q4 = { value = -0.10, unit = "ratio_qoq", status = "unverified", basis = "假设", src = ["ASM-024", "HBM-052"], as_of = "2026-11-25", note = "同上" }
+
+# ---------------------------------------------------------------- 行业事实：DRAM 仍紧，NAND 先松
+[market_facts]
+dram_undersupplied_2027 = { value = "TrendForce 11-25 下调预测后仍预计 2027 年 DRAM 供不应求", unit = "text", status = "verified", basis = "研究机构", src = ["HBM-060"], as_of = "2026-11-25", note = "DRAM 行业收入预测下调到 1.15 万亿美元（+69%）" }
+china_csp_cuts = { value = "中国云厂商从 4Q26 中开始削减 2027 年企业级 SSD 采购；同期削减的服务器 DRAM 由北美云厂商补上，企业级 SSD 这边北美新增少于中国削减", unit = "text", status = "verified", basis = "研究机构", src = ["HBM-060", "HBM-055"], as_of = "2026-11-25", note = "TrendForce 没有给削减的百分比" }
+nand_capex_2027 = { value = 29.9, unit = "USD_bn", status = "verified", basis = "研究机构", src = ["HBM-054"], as_of = "2026-11-19", note = "TrendForce：2027 年 NAND 行业资本开支 +26.7% 到 299 亿美元" }
+nand_capex_growth_2027 = { value = 0.267, unit = "ratio", status = "verified", basis = "研究机构", src = ["HBM-054"], as_of = "2026-11-19", note = "同上" }
+nand_bits_growth_2027_low = { value = 0.25, unit = "ratio", status = "verified", basis = "研究机构", src = ["HBM-053"], as_of = "2026-11-19", note = "TrendForce：2027 年 NAND 位元供给 +25%–30%" }
+nand_bits_growth_2027_high = { value = 0.30, unit = "ratio", status = "verified", basis = "研究机构", src = ["HBM-053"], as_of = "2026-11-19", note = "同上" }
+nand_4q26_forecast_old = { value = "15%–20%", unit = "text", status = "verified", basis = "研究机构", src = ["HBM-055"], as_of = "2026-11-19", note = "TrendForce 原来的 4Q26 NAND 合约涨幅预测" }
+nand_4q26_forecast_new = { value = "8%–13%", unit = "text", status = "verified", basis = "研究机构", src = ["HBM-055"], as_of = "2026-11-19", note = "11-19 下调后的预测" }
+nand_spot_drop = { value = 0.20, unit = "ratio", status = "verified", basis = "研究机构", src = ["HBM-055"], as_of = "2026-11-19", note = "NAND 现货价已跌 20% 以上（下限）" }
+
+# ---------------------------------------------------------------- 美光：季度模型输入
+[mu]
+fq1_rev = { value = 61.5, unit = "USD_bn", status = "verified", basis = "一手", src = ["HBM-013"], as_of = "2026-09-30", note = "FQ1-27（2026-09 至 11）收入指引 615 亿 ± 15 亿美元" }
+fq1_gm = { value = 0.8625, unit = "ratio", status = "verified", basis = "一手", src = ["HBM-014"], as_of = "2026-09-30", note = "FQ1-27 非 GAAP 毛利率指引；上一轮周期高点是 FY22 的 45.2%" }
+fq1_opex = { value = 2.06, unit = "USD_bn", status = "verified", basis = "一手", src = ["MU-018"], as_of = "2026-09-30", note = "FQ1-27 非 GAAP 营业费用指引" }
+fq1_eps_guide = { value = 38.15, unit = "USD", status = "verified", basis = "一手", src = ["HBM-014", "MU-018"], as_of = "2026-09-30", note = "FQ1-27 非 GAAP 每股盈利指引 38.15 ± 1.00" }
+fq1_hbm_rev = { value = 2.5, unit = "USD_bn", status = "unverified", basis = "假设", src = ["ASM-022"], as_of = "2026-11-25", note = "公司不单独披露 HBM 收入；FY26 最大客户不到收入的 10%" }
+mix_dram = { value = 0.756, unit = "ratio", status = "derived", basis = "推算", src = ["MU-022"], as_of = "2026-10-09", formula = "FY26 DRAM 100.679 ÷ 总收入 133.188 = 75.6%，假设 FQ1-27 不变" }
+mix_nand = { value = 0.239, unit = "ratio", status = "derived", basis = "推算", src = ["MU-022"], as_of = "2026-10-09", formula = "FY26 NAND 31.785 ÷ 133.188 = 23.9%" }
+hbm_share_2027 = { value = 0.20, unit = "ratio", status = "unverified", basis = "假设", src = ["ASM-022"], as_of = "2026-11-25", note = "美光占行业 HBM 收入的份额；Counterpoint 2Q26 18%，公司说约等于 DRAM 份额 24%；区间 15%–24%" }
+hbm_ramp_q1 = { value = 0.175, unit = "ratio", status = "unverified", basis = "假设", src = ["ASM-022"], as_of = "2026-11-25", note = "CY27 HBM 收入按季度分配，线性爬坡" }
+hbm_ramp_q2 = { value = 0.225, unit = "ratio", status = "unverified", basis = "假设", src = ["ASM-022"], as_of = "2026-11-25", note = "同上" }
+hbm_ramp_q3 = { value = 0.275, unit = "ratio", status = "unverified", basis = "假设", src = ["ASM-022"], as_of = "2026-11-25", note = "同上" }
+hbm_ramp_q4 = { value = 0.325, unit = "ratio", status = "unverified", basis = "假设", src = ["ASM-022"], as_of = "2026-11-25", note = "同上" }
+hbm_cost_ratio = { value = 0.30, unit = "ratio", status = "unverified", basis = "假设", src = ["ASM-025"], as_of = "2026-11-25", note = "HBM 成本 / HBM 收入（HBM 毛利率约 70%，低于公司整体 86%）" }
+dram_bit_qoq = { value = 0.03, unit = "ratio_qoq", status = "unverified", basis = "假设", src = ["ASM-023", "MU-030"], as_of = "2026-11-25", note = "公司说 FQ1 位元「个位数」环比增长；爱达荷首批晶圆 2027 年年中" }
+nand_bit_qoq = { value = 0.05, unit = "ratio_qoq", status = "unverified", basis = "假设", src = ["ASM-024", "HBM-053"], as_of = "2026-11-25", note = "行业 2027 年 NAND 位元 +25%–30%" }
+contract_cover = { value = 0.35, unit = "ratio", status = "verified", basis = "一手", src = ["HBM-043"], as_of = "2026-09-30", note = "长期协议覆盖到 2030 年约 35% 的位元（DRAM 略少、NAND 略多）" }
+contract_pass = { value = 0.25, unit = "ratio", status = "derived", basis = "推算", src = ["MU-030"], as_of = "2026-09-30", formula = "约 3/4 的长期协议收入有带上下限的定价框架，约 1/4 定期议价 → 市场价格变化对协议内位元按 25% 传导" }
+cogs_qoq = { value = 0.07, unit = "ratio_qoq", status = "unverified", basis = "假设", src = ["ASM-025"], as_of = "2026-11-25", note = "非 HBM 成本每季 +7%：位元增长加上 FY27 资本开支至少 500 亿美元带来的折旧上升" }
+opex_qoq = { value = 0.04, unit = "ratio_qoq", status = "unverified", basis = "假设", src = ["ASM-025"], as_of = "2026-11-25", note = "营业费用每季 +4%" }
+interest_q = { value = 0.70, unit = "USD_bn", status = "unverified", basis = "假设", src = ["ASM-025"], as_of = "2026-11-25", note = "每季利息收入；FQ4-26 为 0.575，现金在增加" }
+tax = { value = 0.15, unit = "ratio", status = "derived", basis = "推算", src = ["MU-021"], as_of = "2026-10-09", formula = "FY26 有效税率 14.8%，Pillar Two 最低税 15%，取 15%" }
+shares = { value = 1.15, unit = "bn_shares", status = "verified", basis = "一手", src = ["MU-019"], as_of = "2026-09-30", note = "FQ1-27 指引的稀释股数；CHIPS 法案限制回购只抵消稀释" }
+consensus_eps_fy27 = { value = 175.08, unit = "USD", status = "verified", basis = "行情网站", src = ["MU-009"], as_of = "2026-11-25", note = "FY27 非 GAAP 每股盈利一致预期" }
+consensus_eps_fy28 = { value = 204.99, unit = "USD", status = "verified", basis = "行情网站", src = ["MU-035"], as_of = "2026-11-25", note = "FY28 一致预期，只有雅虎财经一个来源" }
+consensus_eps_fq1 = { value = 38.25, unit = "USD", status = "verified", basis = "行情网站", src = ["MU-036"], as_of = "2026-11-25", note = "FQ1-27 一致预期" }
+consensus_eps_fq2 = { value = 42.06, unit = "USD", status = "verified", basis = "行情网站", src = ["MU-036"], as_of = "2026-11-25", note = "FQ2-27（2026-12 至 2027-02）一致预期" }
+
+[mu.facts]
+gm_fy22 = { value = 0.452, unit = "ratio", status = "verified", basis = "行情网站", src = ["MU-037"], as_of = "2026-11-25", note = "上一轮周期高点 FY22 毛利率 45.18%，与 10-K 的 GAAP 口径一致" }
+rev_fy22 = { value = 30.758, unit = "USD_bn", status = "verified", basis = "行情网站", src = ["MU-037"], as_of = "2026-11-25", note = "FY22 收入" }
+rev_fy23 = { value = 15.540, unit = "USD_bn", status = "verified", basis = "行情网站", src = ["MU-037"], as_of = "2026-11-25", note = "FY23 收入" }
+gm_fy23_gaap = { value = -0.091, unit = "ratio", status = "verified", basis = "已核实事实", src = ["EVID-V"], as_of = "2023-10-06", note = "FY23 10-K GAAP 毛利率 −9.1%（非 GAAP 约 −8%）；stockanalysis 的 2.7% 是另一口径" }
+inventory_days_peak = { value = 168, unit = "days", status = "verified", basis = "已核实事实", src = ["EVID-V"], as_of = "2023-06-01", note = "存货天数上一轮最高点，FY23 第三季度" }
+inventory_days_fq4_26 = { value = 129, unit = "days", status = "verified", basis = "已核实事实", src = ["EVID-V"], as_of = "2026-09-03", note = "FY26 第四季度存货天数" }
+inventory_days_target = { value = 120, unit = "days", status = "verified", basis = "已核实事实", src = ["EVID-V"], as_of = "2026-06-01", note = "FY26 第三季度降到过的 120 天目标" }
+rpo = { value = 134, unit = "USD_bn", status = "verified", basis = "一手", src = ["MU-025"], as_of = "2026-09-03", note = "剩余履约义务，按合约最低价计；10-K 说按价格下限算的毛利率也高于以往任何一轮周期的季度高点" }
+capex_fy27_min = { value = 50, unit = "USD_bn", status = "verified", basis = "一手", src = ["MU-024"], as_of = "2026-10-09", note = "FY27 净资本开支至少 500 亿美元" }
+capex_fy26 = { value = 27.37, unit = "USD_bn", status = "verified", basis = "一手", src = ["HBM-016"], as_of = "2026-09-30", note = "FY26 净资本开支" }
+fab_timeline = { value = "爱达荷新厂 2027 年年中出首批 DRAM 晶圆；爱达荷第二洁净室 2028 年下半年投产；广岛新洁净室 2028 年底出货", unit = "text", status = "verified", basis = "一手", src = ["MU-028"], as_of = "2026-10-09", note = "新厂的产出大多在 2028 年" }
+earnings_date = { value = "2026-12-17", unit = "text", status = "verified", basis = "行情网站", src = ["HBM-063", "EVID-V"], as_of = "2026-11-20", note = "公布 FQ1-27 业绩并给 FQ2-27 指引" }
+normalized_eps_report = { value = 54, unit = "USD", status = "derived", basis = "推算", src = ["MU-SNDK-RISK"], as_of = "2026-11-26", formula = "周期正常化示意：收入回到 2027 日历年估算值的 60%，毛利率回到 FY22 的 45.2%，营业费用和税率不变；报告值约 54，按季度表复算 52.6（不计利息）到 54.6（计利息）。是示意，不是预测" }
+
+# ---------------------------------------------------------------- 闪迪：季度模型输入（只做 NAND，不用 HBM 公式）
+[sndk]
+fq1_rev = { value = 11.031, unit = "USD_bn", status = "verified", basis = "行情网站", src = ["SNDK-011"], as_of = "2026-10-29", note = "FQ1-27（2026-07 至 09）实际收入" }
+fq1_cogs = { value = 1.647, unit = "USD_bn", status = "derived", basis = "推算", src = ["SNDK-017"], as_of = "2026-10-29", formula = "11.031 − 非 GAAP 毛利 9.384 = 1.647" }
+fq1_opex = { value = 0.513, unit = "USD_bn", status = "verified", basis = "一手", src = ["SNDK-017"], as_of = "2026-10-29", note = "非 GAAP 营业费用" }
+fq1_other = { value = 0.029, unit = "USD_bn", status = "verified", basis = "一手", src = ["SNDK-017"], as_of = "2026-10-29", note = "非 GAAP 利息和其他收入" }
+fq1_tax = { value = 0.1434, unit = "ratio", status = "derived", basis = "推算", src = ["SNDK-017"], as_of = "2026-10-29", formula = "非 GAAP 税 1.276 ÷ 税前 8.900 = 14.34%" }
+fq1_shares_presplit = { value = 0.154, unit = "bn_shares", status = "verified", basis = "一手", src = ["SNDK-016"], as_of = "2026-10-29", note = "拆股前稀释股数" }
+fq2_rev = { value = 12.4, unit = "USD_bn", status = "derived", basis = "推算", src = ["SNDK-018"], as_of = "2026-10-29", formula = "FQ2-27 收入指引 122–126 亿美元的中点" }
+fq2_gm = { value = 0.85, unit = "ratio", status = "derived", basis = "推算", src = ["SNDK-018"], as_of = "2026-10-29", formula = "非 GAAP 毛利率指引 84.5%–85.5% 的中点" }
+fq2_opex = { value = 0.55, unit = "USD_bn", status = "derived", basis = "推算", src = ["SNDK-018"], as_of = "2026-10-29", formula = "非 GAAP 营业费用指引 5.4–5.6 亿美元的中点" }
+fq2_shares_presplit = { value = 0.151, unit = "bn_shares", status = "verified", basis = "一手", src = ["SNDK-018"], as_of = "2026-10-29", note = "约 1.51 亿股（拆股前）" }
+split = { value = 8, unit = "x", status = "verified", basis = "一手", src = ["SNDK-015"], as_of = "2026-11-19", note = "1 股拆成 8 股，2026-11-20 起按拆股后交易；公司的每股指引是拆股前口径" }
+other_q = { value = 0.03, unit = "USD_bn", status = "derived", basis = "推算", src = ["SNDK-017"], as_of = "2026-10-29", formula = "FQ1-27 非 GAAP 其他收入 0.029，取 0.03" }
+tax = { value = 0.143, unit = "ratio", status = "verified", basis = "一手", src = ["SNDK-018"], as_of = "2026-10-29", note = "FQ2-27 非 GAAP 税率指引 14.3%" }
+bit_qoq = { value = 0.04, unit = "ratio_qoq", status = "unverified", basis = "假设", src = ["ASM-026"], as_of = "2026-11-25", note = "公司说位元增长「十几个百分点的中到高段」，约每年 15%–19%" }
+nbm_cover = { value = 0.50, unit = "ratio", status = "verified", basis = "一手", src = ["SNDK-030"], as_of = "2026-10-29", note = "2027 年约 50% 位元在长期协议（NBM）内，2028 年约三分之二；价格条款没有披露" }
+nbm_pass = { value = 0.25, unit = "ratio", status = "unverified", basis = "假设", src = ["ASM-026"], as_of = "2026-11-25", note = "NBM 价格条款没有披露，借用美光「约 1/4 定期议价」的比例" }
+unit_cost_qoq = { value = 0.0, unit = "ratio_qoq", status = "unverified", basis = "假设", src = ["ASM-026"], as_of = "2026-11-25", note = "每 GB 成本持平：BiCS8 降本对冲 FQ2 指引隐含的成本上升" }
+opex_qoq = { value = 0.03, unit = "ratio_qoq", status = "unverified", basis = "假设", src = ["ASM-026"], as_of = "2026-11-25", note = "营业费用每季 +3%" }
+shares = { value = 1.208, unit = "bn_shares", status = "derived", basis = "推算", src = ["SNDK-018", "SNDK-015", "ASM-027"], as_of = "2026-11-25", formula = "1.51 亿 × 8 = 12.08 亿股，基准不计回购" }
+consensus_eps_fy27 = { value = 28.47, unit = "USD", status = "verified", basis = "行情网站", src = ["SNDK-008"], as_of = "2026-11-24", note = "FY27 一致预期（拆股后）" }
+consensus_eps_fy28 = { value = 35.79, unit = "USD", status = "verified", basis = "行情网站", src = ["SNDK-028"], as_of = "2026-11-25", note = "FY28 一致预期（拆股后），只有雅虎财经一个来源" }
+
+[sndk.facts]
+dc_rev_per_gb_yoy = { value = 3.20, unit = "ratio", status = "verified", basis = "一手", src = ["SNDK-020"], as_of = "2026-10-30", note = "FQ1-27 数据中心产品每 GB 收入同比约 +320%" }
+edge_rev_per_gb_yoy = { value = 4.50, unit = "ratio", status = "verified", basis = "一手", src = ["SNDK-020"], as_of = "2026-10-30", note = "终端（手机、电脑等）每 GB 收入同比超过 +450%（下限）" }
+exabytes_yoy = { value = 0.10, unit = "ratio", status = "verified", basis = "一手", src = ["SNDK-020"], as_of = "2026-10-30", note = "总出货容量同比约 +10%" }
+dc_rev_fq1 = { value = 4.802, unit = "USD_bn", status = "verified", basis = "一手", src = ["SNDK-019"], as_of = "2026-10-29", note = "数据中心收入，环比 +61%" }
+rpo = { value = 88.9, unit = "USD_bn", status = "verified", basis = "一手", src = ["SNDK-021"], as_of = "2026-10-02", note = "剩余履约义务" }
+mgmt_price_view = { value = "管理层 10-29 预计价格全年温和上涨，早于 TrendForce 11-19 的下调", unit = "text", status = "verified", basis = "一手", src = ["SNDK-030"], as_of = "2026-10-29", note = "2027 年 1 月的季报若下修全年说法，就是在确认 TrendForce 的降价路径" }
+next_report = { value = "2027 年 1 月", unit = "text", status = "unverified", basis = "未核实", src = ["MU-SNDK-RISK"], as_of = "2026-11-26", note = "下一份季报只知道月份，没有核实具体日期" }
+
+# ---------------------------------------------------------------- 只供隐含股价模块使用的行情数据（经营报告不读这一节）
+[market]
+mu_close_2026_11_25 = { value = 601.25, unit = "USD", status = "verified", basis = "已核实事实", src = ["EVID-V"], as_of = "2026-11-25", note = "美光 11-25 正式收盘" }
+mu_close_2026_10_28 = { value = 983.23, unit = "USD", status = "verified", basis = "已核实事实", src = ["EVID-V"], as_of = "2026-10-28", note = "美光 10-28 收盘" }
+mu_high_2022_01_05 = { value = 98.45, unit = "USD", status = "verified", basis = "已核实事实", src = ["EVID-V"], as_of = "2022-01-05", note = "上一轮盘中高点" }
+mu_low_2022_12_22 = { value = 48.43, unit = "USD", status = "verified", basis = "已核实事实", src = ["EVID-V"], as_of = "2022-12-22", note = "上一轮盘中低点，早于 FY23 利润最差的时点" }
+mu_close_2023_12_29 = { value = 85.34, unit = "USD", status = "verified", basis = "已核实事实", src = ["EVID-V"], as_of = "2023-12-29", note = "2023 年底收盘" }
+sndk_close_2026_11_25 = { value = 73.61, unit = "USD", status = "verified", basis = "已核实事实", src = ["EVID-V"], as_of = "2026-11-25", note = "闪迪 11-25 正式收盘（拆股后）" }
+sndk_ath_2026_06_22 = { value = 294.30, unit = "USD", status = "verified", basis = "已核实事实", src = ["EVID-V"], as_of = "2026-06-22", note = "历史高点（拆股后）" }
+
+# ---------------------------------------------------------------- 情景覆盖值（ASM-029，判断区间）。键名与上面同名输入一一对应。
+[scenario.bear.price]
+dram_q1 = { value = 0.0, unit = "ratio_qoq", status = "unverified", basis = "假设", src = ["ASM-029"], as_of = "2026-11-25", note = "悲观：DRAM 2Q27 起转跌" }
+dram_q2 = { value = -0.05, unit = "ratio_qoq", status = "unverified", basis = "假设", src = ["ASM-029"], as_of = "2026-11-25", note = "悲观" }
+dram_q3 = { value = -0.10, unit = "ratio_qoq", status = "unverified", basis = "假设", src = ["ASM-029"], as_of = "2026-11-25", note = "悲观" }
+dram_q4 = { value = -0.15, unit = "ratio_qoq", status = "unverified", basis = "假设", src = ["ASM-029"], as_of = "2026-11-25", note = "悲观" }
+nand_q1 = { value = -0.05, unit = "ratio_qoq", status = "unverified", basis = "假设", src = ["ASM-029"], as_of = "2026-11-25", note = "悲观：NAND 跌得更快" }
+nand_q2 = { value = -0.12, unit = "ratio_qoq", status = "unverified", basis = "假设", src = ["ASM-029"], as_of = "2026-11-25", note = "悲观" }
+nand_q3 = { value = -0.15, unit = "ratio_qoq", status = "unverified", basis = "假设", src = ["ASM-029"], as_of = "2026-11-25", note = "悲观" }
+nand_q4 = { value = -0.15, unit = "ratio_qoq", status = "unverified", basis = "假设", src = ["ASM-029"], as_of = "2026-11-25", note = "悲观" }
+[scenario.bear.mu]
+contract_pass = { value = 0.5, unit = "ratio", status = "unverified", basis = "假设", src = ["ASM-029"], as_of = "2026-11-25", note = "悲观：长期协议的价格条件变差，传导率 50%" }
+[scenario.bear.sndk]
+nbm_pass = { value = 0.5, unit = "ratio", status = "unverified", basis = "假设", src = ["ASM-029"], as_of = "2026-11-25", note = "悲观" }
+[scenario.bear.industry_hbm]
+price_factor = { value = 0.8, unit = "x", status = "unverified", basis = "假设", src = ["ASM-029"], as_of = "2026-11-25", note = "悲观：HBM 价格 −20%" }
+
+[scenario.bull.price]
+dram_q1 = { value = 0.12, unit = "ratio_qoq", status = "unverified", basis = "假设", src = ["ASM-029"], as_of = "2026-11-25", note = "乐观：DRAM 涨幅收窄得更慢" }
+dram_q2 = { value = 0.08, unit = "ratio_qoq", status = "unverified", basis = "假设", src = ["ASM-029"], as_of = "2026-11-25", note = "乐观" }
+dram_q3 = { value = 0.04, unit = "ratio_qoq", status = "unverified", basis = "假设", src = ["ASM-029"], as_of = "2026-11-25", note = "乐观" }
+dram_q4 = { value = 0.02, unit = "ratio_qoq", status = "unverified", basis = "假设", src = ["ASM-029"], as_of = "2026-11-25", note = "乐观" }
+nand_q1 = { value = 0.03, unit = "ratio_qoq", status = "unverified", basis = "假设", src = ["ASM-029"], as_of = "2026-11-25", note = "乐观：NAND 只是温和下跌" }
+nand_q2 = { value = 0.0, unit = "ratio_qoq", status = "unverified", basis = "假设", src = ["ASM-029"], as_of = "2026-11-25", note = "乐观" }
+nand_q3 = { value = -0.02, unit = "ratio_qoq", status = "unverified", basis = "假设", src = ["ASM-029"], as_of = "2026-11-25", note = "乐观" }
+nand_q4 = { value = -0.04, unit = "ratio_qoq", status = "unverified", basis = "假设", src = ["ASM-029"], as_of = "2026-11-25", note = "乐观" }
+[scenario.bull.mu]
+hbm_share_2027 = { value = 0.22, unit = "ratio", status = "unverified", basis = "假设", src = ["ASM-029"], as_of = "2026-11-25", note = "乐观：美光 HBM 份额 22%" }
+[scenario.bull.industry_hbm]
+mode = { value = "all_supply", unit = "text", status = "unverified", basis = "假设", src = ["ASM-029"], as_of = "2026-11-25", note = "乐观：HBM 供给全部售出" }

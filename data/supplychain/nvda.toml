@@ -1,0 +1,205 @@
+# 英伟达 2028 财年（2027-02 至 2028-01，约等于 2027 日历年）：需求 → 供给 → 分产品价格与结构 → 成本 → 利润。
+# 数值与「晶圆到利润」系列 01-substrate-limit/materials/v8-eps-scenarios.py（v8-2，2026-11-29）一致；
+# 核验状态按 01 核对表「v8 新增核验」「v8 成本端核验」。字段定义见 README.md。
+
+[meta]
+company = "NVIDIA"
+ticker = "NVDA"
+period = "2028 财年（2027-02 至 2028-01，约等于 2027 日历年）"
+as_of = "2026-11-29"
+origin = "01-substrate-limit/materials/v8-eps-scenarios.py 与 framework-v8.md（v8-2）"
+
+# ---------------------------------------------------------------- 本财年基数与 v4.1 利润表输入（v8 脚本第 0 节，原样沿用）
+[base]
+rev_9m_fy27 = { value = 293.681, unit = "USD_bn", status = "verified", basis = "一手", src = ["NVDA-031"], as_of = "2026-11-17", note = "2027 财年前三季度收入，截至 2026-10-25" }
+rev_q4_guide_fy27 = { value = 130.0, unit = "USD_bn", status = "verified", basis = "一手", src = ["NVDA-026"], as_of = "2026-11-17", note = "第四季度收入指引，该季 14 周" }
+fy27_rev = { value = 423.68, unit = "USD_bn", status = "derived", basis = "推算", src = ["NVDA-031", "NVDA-026"], as_of = "2026-11-17", formula = "前三季度 293.681 + 第四季度指引 130.0 = 423.681；模型 v4.1 和 v8 脚本取 423.68" }
+plan_growth = { value = 1.75, unit = "x", status = "verified", basis = "媒体", src = ["NVDA-033", "V8-K13"], as_of = "2026-11-17", note = "公司说下一财年收入增长约 75%；TIKR 摘要与 Newsquawk 电话会实时转述，文字稿未打开；是否已扣除中国未核实" }
+uncon_rev = { value = 35.3, unit = "USD_bn", status = "derived", basis = "模型重建", src = ["REP-042", "NVDA-003"], as_of = "2026-11-24", formula = "v3d 报告反推的重建值，拟合 585.4 与 588.7；边缘计算等不受载板限制的收入，单价和成本都按不变" }
+compute_frac = { value = 0.85, unit = "ratio", status = "unverified", basis = "假设", src = ["REP-043"], as_of = "2026-11-24", note = "算力占受载板限制的数据中心收入的比例；v3d 报告没有这个数，是重建时设定的" }
+asp_b300_compute_k = { value = 50.65, unit = "USD_k", status = "derived", basis = "模型重建", src = ["REP-045"], as_of = "2026-11-24", formula = "反推值：让计划颗数与 v3d 报告的 474 万颗一致；全口径每颗收入 = 50.65 ÷ 0.85 = 59.6 千美元" }
+asp_rubin_compute_k = { value = 123.75, unit = "USD_k", status = "derived", basis = "模型重建", src = ["REP-045"], as_of = "2026-11-24", formula = "反推值：让计划颗数与 v3d 报告的 291 万颗一致；全口径 145.6 千美元，是 B300 的 2.44 倍（公司收入计划倒推，高于所有外部估计，不作中心）" }
+sub_idx_b300 = { value = 1.0, unit = "B300_eq", status = "derived", basis = "推算", src = ["REP-021"], as_of = "2026-11-24", formula = "载板当量的计量单位：一颗 B300 = 1" }
+sub_idx_rubin = { value = 1.33, unit = "B300_eq", status = "unverified", basis = "假设", src = ["REP-021"], as_of = "2026-11-24", note = "v3d 报告给出的 Rubin 载板面积系数（面积 1.49 倍，敏感性 2.24），没有外部来源" }
+hbm_gb_b300 = { value = 288, unit = "GB", status = "derived", basis = "推算", src = ["HBM-048"], as_of = "2026-11-25", formula = "GB300 NVL72 整柜 20 TB ÷ 72 ≈ 278–288 GB，取 288；产品页没有列每颗容量" }
+hbm_gb_rubin = { value = 288, unit = "GB", status = "verified", basis = "一手", src = ["HBM-046"], as_of = "2026-11-25", note = "Vera Rubin NVL72 产品页：每颗 Rubin 288 GB HBM4" }
+cowos_per_wafer_b300 = { value = 9, unit = "pkgs", status = "unverified", basis = "假设", src = ["ASM-007"], as_of = "2026-11-25", note = "每片 CoWoS 晶圆封装 B300 的颗数" }
+cowos_per_wafer_rubin = { value = 7, unit = "pkgs", status = "unverified", basis = "假设", src = ["ASM-007"], as_of = "2026-11-25", note = "每片 CoWoS 晶圆封装 Rubin 的颗数" }
+plan_units_b300_m = { value = 4.7401, unit = "M_units", status = "derived", basis = "模型输出", src = ["MODEL-V41"], as_of = "2026-11-25", formula = "v4.1 accel.csv：计划收入 741.44 扣除 35.3、乘 0.85，Rubin 占算力收入 60%，按重建单价折算的 B300 计划颗数" }
+plan_units_rubin_m = { value = 2.9102, unit = "M_units", status = "derived", basis = "模型输出", src = ["MODEL-V41"], as_of = "2026-11-25", formula = "同上，Rubin 计划颗数" }
+ship_units_b300_m = { value = 3.735, unit = "M_units", status = "derived", basis = "模型输出", src = ["MODEL-V41"], as_of = "2026-11-25", formula = "v4.1 accel.csv：载板按「英伟达专属增量优先、其余按需求比例」分配后的 B300 出货" }
+ship_units_rubin_m = { value = 2.293, unit = "M_units", status = "derived", basis = "模型输出", src = ["MODEL-V41"], as_of = "2026-11-25", formula = "同上，Rubin 出货" }
+gm_q4_fy27 = { value = 0.715, unit = "ratio", status = "verified", basis = "一手", src = ["NVDA-027", "V8-P3"], as_of = "2026-11-17", note = "第四季度毛利率指引 71.0%–72.0% 的中值；v8 把它当作 2027 年成本的起点（含 2026 年已发生的全部涨价）" }
+opex_fy28 = { value = 46.2, unit = "USD_bn", status = "derived", basis = "推算", src = ["NVDA-028", "ASM-012"], as_of = "2026-11-25", formula = "第四季度营业费用指引 110 亿美元（14 周）折 13 周 102.1 亿，每季 +5%，四季合计 462 亿；每季 +5% 是假设" }
+other_income_fy28 = { value = 1.0, unit = "USD_bn", status = "derived", basis = "推算", src = ["NVDA-010", "ASM-012"], as_of = "2026-11-25", formula = "第三季度非 GAAP 其他收入 0.253 × 4 = 1.01，取 1.0" }
+tax_rate = { value = 0.17, unit = "ratio", status = "verified", basis = "一手", src = ["NVDA-030"], as_of = "2026-11-17", note = "2027 财年全年税率指引中值，沿用到 2028 财年" }
+diluted_shares = { value = 24.186, unit = "bn_shares", status = "verified", basis = "一手", src = ["NVDA-016", "V8-M3"], as_of = "2026-11-17", note = "第三季度稀释股数" }
+model_eps_a = { value = 12.9673, unit = "USD", status = "derived", basis = "模型输出", src = ["MODEL-V41"], as_of = "2026-11-25", formula = "v4.1 headline.csv nvda.eps_2027 = 12.967335；只按出货量算的旧结论，用来核对移植是否原样复算" }
+
+# ---------------------------------------------------------------- 供给：各环节 2027 年供需比（v4.1 加速器层输出）与新产能数据
+[supply]
+substrate_supply_2027 = { value = 12.658, unit = "M_sub_units", status = "derived", basis = "模型输出", src = ["MODEL-V41"], as_of = "2026-11-25", formula = "v4.1 accel.csv ai_substrate supply：各家载板厂 2027 年扩产计划按份额加权（份额是模型假设）" }
+substrate_demand_plan_2027 = { value = 16.703, unit = "M_sub_units", status = "derived", basis = "模型输出", src = ["MODEL-V41"], as_of = "2026-11-25", formula = "v4.1 accel.csv ai_substrate demand_at_plan：各家已公布的 2027 年出货计划 × 载板面积系数" }
+substrate_supply_2026 = { value = 10.746, unit = "M_sub_units", status = "derived", basis = "模型输出", src = ["MODEL-V41"], as_of = "2026-11-25", formula = "v4.1：2026 年载板产能按已经用满处理；12.658 ÷ 10.746 − 1 = 17.8%（01 核对表 D1）" }
+hbm_supply_2027_bngb = { value = 35.2, unit = "bn_Gb", status = "unverified", basis = "假设", src = ["REP-033"], as_of = "2026-11-24", note = "v3d 报告的三家合计 2027 年 HBM 供给，原始出处未记录" }
+hbm_demand_plan_2027_bngb = { value = 40.092, unit = "bn_Gb", status = "derived", basis = "模型输出", src = ["MODEL-V41"], as_of = "2026-11-25", formula = "v4.1 accel.csv hbm demand_at_plan" }
+cowos_supply_2027_kw = { value = 1596.0, unit = "k_wafers", status = "derived", basis = "模型输出", src = ["MODEL-V41"], as_of = "2026-11-25", formula = "v4.1：(台积电 13.5 万 + 封测厂 5.5 万片/月) × 12 × 0.70" }
+cowos_demand_plan_kw = { value = 1635.334, unit = "k_wafers", status = "derived", basis = "模型输出", src = ["MODEL-V41"], as_of = "2026-11-25", formula = "v4.1 accel.csv cowos demand_at_plan" }
+cowos_osat_kpm = { value = 55, unit = "k_wafers_per_month", status = "unverified", basis = "假设", src = ["MODEL-V41"], as_of = "2026-11-25", note = "模型 v4.1 的封测厂 CoWoS 月产能，本仓库没有逐项核对" }
+cowos_eff_factor = { value = 0.70, unit = "ratio", status = "unverified", basis = "假设", src = ["MODEL-V41"], as_of = "2026-11-25", note = "模型 v4.1 的 CoWoS 有效产能系数" }
+cowos_tsmc_kpm_ctee = { value = 200, unit = "k_wafers_per_month", status = "verified", basis = "媒体", src = ["V8-S1"], as_of = "2026-10-27", note = "商业时报转述分析师的 2027 年台积电 CoWoS 月产能目标" }
+cowos_tsmc_kpm_goldman = { value = 227.5, unit = "k_wafers_per_month", status = "derived", basis = "推算", src = ["V8-S1"], as_of = "2026-10-27", formula = "高盛估计 2027 年全年 273 万片 ÷ 12 = 22.75 万片/月" }
+ratio_wafer_n3 = { value = 2.575919, unit = "ratio", status = "derived", basis = "模型输出", src = ["MODEL-V41"], as_of = "2026-11-25", formula = "v4.1 headline.csv ratio.wafer_N3" }
+ratio_wafer_n4 = { value = 2.660053, unit = "ratio", status = "derived", basis = "模型输出", src = ["MODEL-V41"], as_of = "2026-11-25", formula = "v4.1 headline.csv ratio.wafer_N4" }
+plan_h100e_2027 = { value = 62.577049, unit = "M_H100e", status = "derived", basis = "模型输出", src = ["MODEL-V41"], as_of = "2026-11-25", formula = "v4.1 headline.csv：全行业 2027 年计划需求，折合 H100" }
+ship_h100e_2027 = { value = 47.896985, unit = "M_H100e", status = "derived", basis = "模型输出", src = ["MODEL-V41"], as_of = "2026-11-25", formula = "v4.1 headline.csv：载板约束后的全行业出货，折合 H100" }
+kinsus_dedicated_multiple = { value = 3.5, unit = "x", status = "verified", basis = "媒体", src = ["V8-S6"], as_of = "2026-11-18", note = "景硕为英伟达的专属载板产能扩到 3.5 倍以上，2027 年下半年开始量产，更多产能 2028 年第三季度" }
+ibiden_ono_ramp = { value = "2028 年第一季度开始爬坡", unit = "text", status = "verified", basis = "一手", src = ["ABF-019"], as_of = "2026-10-21", note = "揖斐电大野厂新增产能" }
+unimicron_kf_ramp = { value = "2027 年第二季度开始增加产能，2028 年年中满产", unit = "text", status = "verified", basis = "一手", src = ["ABF-020"], as_of = "2026-10-21", note = "欣兴光复厂（KF）" }
+hbm4_yield_note = { value = "HBM4 良率低，Rubin 放量推迟到 2027 年", unit = "text", status = "verified", basis = "研究机构", src = ["V8-S3"], as_of = "2026-09-21", note = "TrendForce 报告摘要；HBM4 限制的是 Rubin 的占比，不限制 HBM 总量" }
+
+# ---------------------------------------------------------------- 需求：云厂商、英伟达自己报的需求、对华禁令
+[demand]
+googl_capex_2026_low = { value = 195, unit = "USD_bn", status = "verified", basis = "一手", src = ["V8-D1"], as_of = "2026-10-28", note = "Alphabet 2026 年资本开支指引下沿，维持不变；2027 年「显著增加」，第四季度电话会给数字" }
+googl_capex_2026_high = { value = 205, unit = "USD_bn", status = "verified", basis = "一手", src = ["V8-D1"], as_of = "2026-10-28", note = "指引上沿" }
+amzn_capex_2026 = { value = 220, unit = "USD_bn", status = "verified", basis = "一手", src = ["V8-D3"], as_of = "2026-10-29", note = "亚马逊 2026 年现金资本开支约 2,200 亿美元" }
+meta_capex_2026_low = { value = 135, unit = "USD_bn", status = "verified", basis = "一手", src = ["V8-D4"], as_of = "2026-10-21", note = "Meta 2026 年资本开支，从 1,300–1,450 亿收窄" }
+meta_capex_2026_high = { value = 145, unit = "USD_bn", status = "verified", basis = "一手", src = ["V8-D4"], as_of = "2026-10-21", note = "指引上沿" }
+capex_growth_2027_ubs = { value = 0.25, unit = "ratio", status = "verified", basis = "媒体", src = ["01-N4"], as_of = "2026-07-17", note = "路透转述瑞银：超大规模云厂商资本开支增速 2026 年 76%、2027 年 25%（7 月的估计）" }
+capex_2027_top5_ms = { value = 1320, unit = "USD_bn", status = "unverified", basis = "摘要", src = ["V8-D7"], as_of = "2026-11-08", note = "摩根士丹利对五家（含甲骨文）2027 年资本开支的估计，只取得搜索摘要" }
+dc_rev_q3fy27 = { value = 107.6, unit = "USD_bn", status = "verified", basis = "一手", src = ["V8-D9"], as_of = "2026-11-17", note = "第三季度数据中心收入，同比 +110%" }
+dc_growth_q3fy27 = { value = 1.10, unit = "ratio", status = "verified", basis = "一手", src = ["V8-D9"], as_of = "2026-11-17", note = "数据中心收入同比增速" }
+cloud_backlog_tn = { value = 2.5, unit = "USD_tn", status = "verified", basis = "媒体", src = ["V8-D10"], as_of = "2026-11-18", note = "电话会上说的云行业积压订单，三个月前 2 万亿；经 The Next Platform 转述" }
+openai_nvda_gw = { value = 10, unit = "GW", status = "verified", basis = "一手", src = ["V8-L1"], as_of = "2025-09-22", note = "OpenAI 与英伟达的意向书：部署至少 10 吉瓦英伟达系统，第一吉瓦 2026 年下半年用 Vera Rubin；正式协议是否签署和 2026 年进度未核实" }
+openai_nvda_invest_max = { value = 100, unit = "USD_bn", status = "verified", basis = "一手", src = ["V8-L1"], as_of = "2025-09-22", note = "英伟达按每吉瓦部署逐步投资 OpenAI，最多 1,000 亿美元" }
+sb_energy_gw = { value = 4.25, unit = "GW", status = "verified", basis = "一手", src = ["V8-L2"], as_of = "2026-11-17", note = "SB Energy 俄亥俄 PORTS 园区，只放英伟达设备，20 年租给 OpenAI，第一栋 2029 财年；另有约 3.8 吉瓦选择权" }
+sb_energy_credit_max = { value = 105, unit = "USD_bn", status = "verified", basis = "一手", src = ["V8-L2"], as_of = "2026-11-17", note = "英伟达为该园区提供的信用支持上限" }
+guarantee_exposure = { value = 118, unit = "USD_bn", status = "verified", basis = "一手", src = ["V8-L2"], as_of = "2026-11-17", note = "CFO 评论里的担保敞口合计：买家的融资风险开始有一部分落到英伟达身上" }
+anthropic_azure = { value = 30, unit = "USD_bn", status = "verified", basis = "一手", src = ["V8-L4"], as_of = "2025-11-18", note = "Anthropic 购买 300 亿美元 Azure 算力，另签最多 1 吉瓦（Grace Blackwell、Vera Rubin）；英伟达投资 Anthropic 最多 100 亿美元" }
+neocloud_contingent = { value = 32, unit = "USD_bn", status = "verified", basis = "一手", src = ["V8-L7"], as_of = "2026-11-17", note = "英伟达对新云的或有承诺" }
+cloud_lease_commit = { value = 102, unit = "USD_bn", status = "verified", basis = "一手", src = ["V8-L7"], as_of = "2026-11-17", note = "英伟达的云服务和数据中心租赁承诺，上季度 740 亿美元" }
+china_hopper_q3fy27 = { value = 2.4, unit = "USD_bn", status = "verified", basis = "一手", src = ["V8-C4"], as_of = "2026-11-17", note = "第三季度对华数据中心 Hopper 出货" }
+china_q4_guide = { value = 0.0, unit = "USD_bn", status = "verified", basis = "一手", src = ["V8-C4"], as_of = "2026-11-17", note = "第四季度指引不含任何中国数据中心算力收入；下一财年 75% 是否也不含，未核实" }
+h20_charge_fy26q1 = { value = 4.5, unit = "USD_bn", status = "verified", basis = "一手", src = ["V8-C1"], as_of = "2025-05-28", note = "2025 年 H20 需要许可证后的计提；对华禁令的冲击已经发生过" }
+
+# ---------------------------------------------------------------- 价格与结构
+[pricing]
+price_up = { value = 0.15, unit = "ratio", status = "verified", basis = "媒体", src = ["V8-P1"], as_of = "2026-08-22", note = "彭博：含 Vera Rubin、Grace Blackwell 的服务器多数涨价 15% 以上，2027 年初出货生效。这是服务器价格，英伟达自己的涨幅没有披露" }
+gm_guide_fy28_low = { value = 0.72, unit = "ratio", status = "verified", basis = "媒体", src = ["V8-P2", "V8-K13"], as_of = "2026-11-17", note = "下一财年毛利率指引下沿，11-17 电话会重申（实时转述）" }
+gm_guide_fy28_high = { value = 0.73, unit = "ratio", status = "verified", basis = "媒体", src = ["V8-P2", "V8-K13"], as_of = "2026-11-17", note = "指引上沿" }
+gm_guide_fy28 = { value = 0.725, unit = "ratio", status = "derived", basis = "推算", src = ["V8-P2", "V8-K13"], as_of = "2026-11-17", formula = "(72% + 73%) ÷ 2；指引情景 C、C′ 用它" }
+rubin_ratio_center = { value = 2.0, unit = "x", status = "verified", basis = "研究机构", src = ["V8-P5"], as_of = "2026-08-28", note = "TrendForce：Vera Rubin 系统均价约为 GB300 的两倍。中心情景的 Rubin 每颗收入 = B300 × 2.0" }
+rubin_ratio_bernstein = { value = 1.49, unit = "x", status = "unverified", basis = "摘要", src = ["02-H2"], as_of = "2026-11-24", note = "X 帖转述的 Bernstein 估计，约 1.5 倍；只用于敏感性的下沿" }
+ms_rack_vr200_musd = { value = 7.8, unit = "USD_m", status = "verified", basis = "媒体", src = ["V8-P6", "V8-K12"], as_of = "2026-05-21", note = "摩根士丹利物料估算一柜 VR200 NVL72；同文正文写 614 万，标题和摘要写 780 万，只用于整柜比较" }
+ms_rack_gb300_musd = { value = 4.0, unit = "USD_m", status = "derived", basis = "推算", src = ["V8-P6"], as_of = "2026-05-21", formula = "由 780 万美元和整柜成本差 95% 推出约 400 万美元" }
+tf_nvl72_value_growth = { value = 2.14, unit = "ratio", status = "verified", basis = "研究机构", src = ["V8-P5"], as_of = "2026-08-28", note = "TrendForce：2027 年 NVL72 产值 +214%" }
+tf_nvl72_unit_growth = { value = 0.50, unit = "ratio", status = "verified", basis = "研究机构", src = ["V8-P5"], as_of = "2026-08-28", note = "TrendForce：NVL72 出货 +50% 以上（下限）" }
+rubin_rev_q3fy27_bn = { value = 20.0, unit = "USD_bn", status = "verified", basis = "二手", src = ["V8-P20"], as_of = "2026-11-19", note = "Futurum：第三季度 Vera Rubin 收入近 200 亿美元；只用于交叉检验" }
+epoch_r200_units_k = { value = 146, unit = "k_units", status = "verified", basis = "研究机构", src = ["V8-P20"], as_of = "2026-11-24", note = "Epoch 估计日历第三季度 R200 出货 14.6 万颗；英伟达财季多出 10 月，所以每颗收入是上限" }
+
+# ---------------------------------------------------------------- 分产品市场价格（每卡每小时美元）：说明 H100 租金不能代表整体需求
+[price_evidence]
+ornn_h100_1006 = { value = 2.86, unit = "USD_per_hr", status = "verified", basis = "二手", src = ["V8-P9"], as_of = "2026-10-06", note = "Ornn 按需成交价指数，经 uvik.net 转引" }
+ornn_h200_1006 = { value = 5.04, unit = "USD_per_hr", status = "verified", basis = "二手", src = ["V8-P9"], as_of = "2026-10-06", note = "同上" }
+ornn_b200_1006 = { value = 7.56, unit = "USD_per_hr", status = "verified", basis = "二手", src = ["V8-P9"], as_of = "2026-10-06", note = "同上" }
+ornn_a100_1006 = { value = 0.90, unit = "USD_per_hr", status = "verified", basis = "二手", src = ["V8-P9"], as_of = "2026-10-06", note = "同上" }
+ornn_h100_1127 = { value = 3.07, unit = "USD_per_hr", status = "verified", basis = "一手", src = ["V8-P9"], as_of = "2026-11-27", note = "Ornn 按需成交价，一手数据页；只计按需成交，不含长约" }
+ornn_h200_1127 = { value = 6.78, unit = "USD_per_hr", status = "verified", basis = "一手", src = ["V8-P9"], as_of = "2026-11-27", note = "同上" }
+ornn_b200_1127 = { value = 9.64, unit = "USD_per_hr", status = "verified", basis = "一手", src = ["V8-P9"], as_of = "2026-11-27", note = "同上" }
+ornn_b300_1127 = { value = 10.87, unit = "USD_per_hr", status = "verified", basis = "一手", src = ["V8-P9"], as_of = "2026-11-27", note = "同上" }
+ornn_a100_1127 = { value = 1.03, unit = "USD_per_hr", status = "verified", basis = "一手", src = ["V8-P9"], as_of = "2026-11-27", note = "同上" }
+b300_h100e = { value = 2.3, unit = "H100e", status = "derived", basis = "模型重建", src = ["MODEL-V41"], as_of = "2026-11-25", formula = "v3d 报告重建的每颗 B300 折合 H100 数（REP-020）" }
+h100_1yr_mid2023 = { value = 8.00, unit = "USD_per_hr", status = "verified", basis = "二手", src = ["V8-P17"], as_of = "2023-07-01", note = "H100 一年期租金约 8 美元；聚合网站汇总，未打开原始指数，写「约」" }
+h100_1yr_2025_10 = { value = 1.70, unit = "USD_per_hr", status = "verified", basis = "二手", src = ["V8-P17"], as_of = "2025-10-01", note = "SemiAnalysis H100 一年期合约指数低点" }
+dc_rev_q2fy24 = { value = 10.32, unit = "USD_bn", status = "verified", basis = "一手", src = ["V8-P18"], as_of = "2023-08-23", note = "英伟达 2024 财年第二季度数据中心收入" }
+dc_rev_q3fy26 = { value = 51.2, unit = "USD_bn", status = "verified", basis = "一手", src = ["V8-P18"], as_of = "2026-11-17", note = "2026 财年第三季度数据中心收入（Q3 FY27 CFO 评论上年同期列）" }
+axe_contract_usd_m = { value = 260, unit = "USD_m", status = "verified", basis = "一手", src = ["V8-P16"], as_of = "2026-04-22", note = "Axe Compute 专属集群合同，含高速存储" }
+axe_gpus = { value = 2304, unit = "units", status = "verified", basis = "一手", src = ["V8-P16"], as_of = "2026-04-22", note = "B300 颗数" }
+axe_months = { value = 36, unit = "months", status = "verified", basis = "一手", src = ["V8-P16"], as_of = "2026-04-22", note = "合同期限" }
+
+# ---------------------------------------------------------------- 成本：2027 财年第四季度（毛利率 71.5%）的每颗成本构成，千美元
+[cost.epoch]
+b200_logic_k = { value = 0.9, unit = "USD_k", status = "verified", basis = "研究机构", src = ["V8-K10"], as_of = "2025-12-10", note = "Epoch B200 拆解：逻辑晶粒" }
+b200_hbm_k = { value = 2.9, unit = "USD_k", status = "verified", basis = "研究机构", src = ["V8-K10"], as_of = "2025-12-10", note = "Epoch B200 拆解：HBM 192 GB" }
+b200_cowos_k = { value = 1.1, unit = "USD_k", status = "verified", basis = "研究机构", src = ["V8-K10"], as_of = "2025-12-10", note = "Epoch B200 拆解：CoWoS-L" }
+b200_yield_loss_k = { value = 1.0, unit = "USD_k", status = "verified", basis = "研究机构", src = ["V8-K10"], as_of = "2025-12-10", note = "Epoch B200 拆解：封装良率损失" }
+b200_module_aux_k = { value = 0.480, unit = "USD_k", status = "verified", basis = "研究机构", src = ["V8-K10"], as_of = "2025-12-10", note = "Epoch B200 拆解：模块辅料（含载板）" }
+
+[cost.b300]
+hbm3e_usd_per_gb = { value = 12.5, unit = "USD_per_GB", status = "derived", basis = "推算", src = ["V8-K2"], as_of = "2026-11-29", formula = "在三星约 12 美元/GB（1.50 美元/Gb × 8）和 Silicon Analysts 2026 年 12 层均价 12.20（区间 11.10–13.90）之间取 12.5；288 GB 合 3,600 美元" }
+logic_k = { value = 0.950, unit = "USD_k", status = "derived", basis = "推算", src = ["V8-K5", "V8-K10"], as_of = "2026-11-29", formula = "两颗 4NP 晶粒：Epoch B200 的 900 美元加 2026 年调价，取 950" }
+cowos_k = { value = 1.100, unit = "USD_k", status = "derived", basis = "推算", src = ["V8-K6", "V8-K10"], as_of = "2026-11-29", formula = "取 Epoch B200 的 CoWoS-L 1,100 美元" }
+substrate_k = { value = 0.250, unit = "USD_k", status = "unverified", basis = "假设", src = ["V8-K7"], as_of = "2026-11-29", note = "ABF 载板单价没有找到 AI GPU 载板的每片价格；250 美元是从 Epoch 模块辅料 480 美元里拆出的，占成本 1.5%" }
+grace_lpddr_gb = { value = 480, unit = "GB", status = "derived", basis = "推算", src = ["V8-K3"], as_of = "2026-11-29", formula = "Grace 每颗 480 GB LPDDR5X，两颗 B300 共用一颗 Grace，每颗分 240 GB；容量为产品规格，系列没有单独记来源" }
+grace_lpddr_usd_per_gb = { value = 12.0, unit = "USD_per_GB", status = "derived", basis = "推算", src = ["V8-K3"], as_of = "2026-11-29", formula = "第四季度水平取 12 美元/GB，低于 SOCAMM 的 12.9（19,355 ÷ 1,500），因 Grace 用板载 LPDDR5X；2027 年 LPDDR5X 合约价未核实" }
+ms_pcb_rack_k = { value = 35.1, unit = "USD_k_per_rack", status = "verified", basis = "媒体", src = ["V8-K8"], as_of = "2026-05-21", note = "摩根士丹利物料表：GB300 每柜电路板 35,100 美元，每颗 488 美元" }
+sys_k = { value = 2.0, unit = "USD_k", status = "unverified", basis = "假设", src = ["V8-K9"], as_of = "2026-11-29", note = "每颗 B300 的电路板 + NVLink 交换芯片分摊 + 网卡 + DPU + 托盘件，按 2,000 美元估计；01 核对表记作推算，但没有可重复的算式，这里按假设处理" }
+
+[cost.rubin]
+ubs_gpu_k = { value = 9.247, unit = "USD_k", status = "verified", basis = "媒体", src = ["V8-K11"], as_of = "2026-08-10", note = "UBS 经 Wccftech：每颗 Rubin GPU，含 HBM4、封装、中介层和外围件；有一家媒体把同组数归给高盛" }
+ubs_hbm4_k = { value = 4.943, unit = "USD_k", status = "verified", basis = "媒体", src = ["V8-K1", "V8-K11"], as_of = "2026-08-10", note = "UBS 经 Wccftech：每颗 Rubin 的 288 GB HBM4，约 17.2 美元/GB。不是英伟达的合约价" }
+ubs_vera_si_k = { value = 0.704, unit = "USD_k", status = "verified", basis = "媒体", src = ["V8-K11"], as_of = "2026-08-10", note = "UBS：Vera CPU 晶粒（不含内存）；Grace 同价，每颗 GPU 分一半" }
+ubs_socamm_k = { value = 19.355, unit = "USD_k", status = "verified", basis = "媒体", src = ["V8-K3", "V8-K11"], as_of = "2026-08-10", note = "UBS：每颗 Vera 的 SOCAMM2 1.5 TB LPDDR5X，每颗 GPU 分一半" }
+logic_k = { value = 1.400, unit = "USD_k", status = "derived", basis = "推算", src = ["V8-K5"], as_of = "2026-11-29", formula = "3 纳米每片约 2 万美元 × 1.15（2026 下半年涨价）= 2.3 万，每片约 18 颗 Rubin 合 1,280，加 I/O 晶粒取 1,400；每片颗数未核实" }
+ms_pcb_rack_k = { value = 116.73, unit = "USD_k_per_rack", status = "verified", basis = "媒体", src = ["V8-K8"], as_of = "2026-05-21", note = "摩根士丹利物料表：VR200 每柜电路板 116,730 美元，每颗 1,621 美元" }
+sys_k = { value = 4.0, unit = "USD_k", status = "unverified", basis = "假设", src = ["V8-K9"], as_of = "2026-11-29", note = "每颗 Rubin 的电路板 + 交换芯片 + 网卡 + DPU + 托盘件（Vera Rubin 的 L10 计算托盘由英伟达整盘交付），按 4,000 美元估计" }
+
+# ---------------------------------------------------------------- 成本：2027 年平均价对第四季度水平的涨幅（低、中、压力）
+# HBM4：中心 70% 是 TrendForce 8 月合约价区间（70%–140%）的低端；46% 是外部估计的最低端（TrendForce 11 月每 Gb 报价推出）。两者含义不同，不混用。
+[cost.increase]
+hbm4_low = { value = 0.46, unit = "ratio", status = "derived", basis = "推算", src = ["V8-K1"], as_of = "2026-11-18", formula = "TrendForce 首尔路演 2027 年 HBM4 每 Gb 3.00 美元（区间下沿）÷ 2026 年 2.05 美元 − 1 = 46.3%，取 46%；外部估计的最低端" }
+hbm4_center = { value = 0.70, unit = "ratio", status = "verified", basis = "媒体", src = ["V8-K1"], as_of = "2026-08-26", note = "TrendForce 经 Herald：2027 年 HBM 合约价可能涨 70%–140%，部分长约有价格上限，英伟达是最大买家，取区间低端作中性；英伟达自己的合约价未核实" }
+hbm4_stress = { value = 1.32, unit = "ratio", status = "derived", basis = "推算", src = ["V8-K1"], as_of = "2026-10-01", formula = "首尔经济日报：2027 年每个 12 层堆叠约 1,300 美元 ÷ SK 海力士给英伟达的 2026 年 560 美元 − 1 = 132%（两数都是二手）" }
+hbm3e_low = { value = 0.20, unit = "ratio", status = "unverified", basis = "假设", src = ["V8-K2"], as_of = "2026-11-29", note = "没有找到 2027 年 HBM3E 报价；重复 2026 年续约的约 +20%" }
+hbm3e_center = { value = 0.30, unit = "ratio", status = "unverified", basis = "假设", src = ["V8-K2"], as_of = "2026-11-29", note = "假设：供应商说 HBM 与标准 DRAM 的利润差会缩小；正文写「按 HBM3E 涨 30% 假设」" }
+hbm3e_stress = { value = 0.60, unit = "ratio", status = "unverified", basis = "假设", src = ["V8-K2"], as_of = "2026-11-29", note = "假设" }
+lpddr_low = { value = 0.0, unit = "ratio", status = "unverified", basis = "假设", src = ["V8-K3"], as_of = "2026-10-30", note = "TrendForce 搜索摘要：第四季度手机内存合约价持平到小涨，按持平" }
+lpddr_center = { value = 0.118, unit = "ratio", status = "derived", basis = "推算", src = ["V8-K3", "ASM-023"], as_of = "2026-11-25", formula = "季度路径 +8%、+4%、+1%、0（本项目假设 ASM-023，依据 TrendForce「涨幅逐季收窄」）：(1.08 + 1.1232 + 1.1344 + 1.1344) ÷ 4 − 1 = 11.8%；对第四季度水平，不对 2026 年均价" }
+lpddr_stress = { value = 0.258, unit = "ratio", status = "derived", basis = "推算", src = ["V8-K3"], as_of = "2026-09-30", formula = "库存滞后：第四季度成本用第三季度买的货，1.118 × 1.125 − 1 = 25.8%（1.125 是 TrendForce 第四季度标准 DRAM +10%–15% 的中值）" }
+logic_low = { value = 0.03, unit = "ratio", status = "verified", basis = "媒体", src = ["V8-K5"], as_of = "2026-10-27", note = "自由时报经 TrendForce：2027-01 起晶圆涨 3%–6%，取下沿；台积电未证实" }
+logic_center = { value = 0.05, unit = "ratio", status = "derived", basis = "推算", src = ["V8-K5"], as_of = "2026-10-27", formula = "3%–6%（自由时报）与 3 纳米 5%–10%（工商时报）的重叠处，取 5%" }
+logic_stress = { value = 0.10, unit = "ratio", status = "verified", basis = "媒体", src = ["V8-K5"], as_of = "2026-05-27", note = "工商时报：3 纳米 2027 年再涨 5%–10%，取上沿" }
+cowos_low = { value = 0.10, unit = "ratio", status = "verified", basis = "媒体", src = ["V8-K6"], as_of = "2026-10-27", note = "工商时报经 TrendForce：考虑再涨 10%–20%，取下沿；未证实，没有生效日" }
+cowos_center = { value = 0.15, unit = "ratio", status = "derived", basis = "推算", src = ["V8-K6"], as_of = "2026-10-27", formula = "(10% + 20%) ÷ 2" }
+cowos_stress = { value = 0.20, unit = "ratio", status = "verified", basis = "媒体", src = ["V8-K6"], as_of = "2026-10-27", note = "同上，取上沿" }
+abf_low = { value = 0.06, unit = "ratio", status = "derived", basis = "推算", src = ["V8-K7"], as_of = "2026-10-14", formula = "味之素 ABF 膜涨约 30%，市场估计载板成品因此涨 3%–6%，取 6%" }
+abf_center = { value = 0.20, unit = "ratio", status = "derived", basis = "推算", src = ["V8-K7"], as_of = "2026-10-14", formula = "摩根士丹利 2027 年同比 +25% 以上，扣掉 2026 下半年已涨的 5%–10%：1.25 × 1.0375 ÷ 1.075 − 1 ≈ 20.6%，取 20%" }
+abf_stress = { value = 0.50, unit = "ratio", status = "verified", basis = "媒体", src = ["V8-K7"], as_of = "2026-10-14", note = "同一份摩根士丹利报告里的买方预期约 50%" }
+pcb_low = { value = 0.05, unit = "ratio", status = "unverified", basis = "假设", src = ["V8-K8"], as_of = "2026-11-29", note = "覆铜板 2026 上半年涨 20%–40%，没有找到 2027 年幅度" }
+pcb_center = { value = 0.15, unit = "ratio", status = "unverified", basis = "假设", src = ["V8-K8"], as_of = "2026-11-29", note = "同上" }
+pcb_stress = { value = 0.30, unit = "ratio", status = "unverified", basis = "假设", src = ["V8-K8"], as_of = "2026-11-29", note = "同上" }
+sys_low = { value = 0.0, unit = "ratio", status = "unverified", basis = "假设", src = ["V8-K9"], as_of = "2026-11-29", note = "交换芯片、网卡、DPU、托盘件；没有找到 2027 年幅度" }
+sys_center = { value = 0.05, unit = "ratio", status = "unverified", basis = "假设", src = ["V8-K9"], as_of = "2026-11-29", note = "随晶圆 +5%" }
+sys_stress = { value = 0.10, unit = "ratio", status = "unverified", basis = "假设", src = ["V8-K9"], as_of = "2026-11-29", note = "同上" }
+net_low = { value = 0.0, unit = "ratio", status = "unverified", basis = "假设", src = ["V8-K9"], as_of = "2026-11-29", note = "网络产品（收入的 15%）：交换芯片晶圆、光模块；没有找到 2027 年幅度" }
+net_center = { value = 0.05, unit = "ratio", status = "unverified", basis = "假设", src = ["V8-K9"], as_of = "2026-11-29", note = "同上" }
+net_stress = { value = 0.10, unit = "ratio", status = "unverified", basis = "假设", src = ["V8-K9"], as_of = "2026-11-29", note = "同上" }
+resid_low = { value = -0.05, unit = "ratio", status = "unverified", basis = "假设", src = ["V8-K9"], as_of = "2026-11-29", note = "其他：测试、物流、保修、拨备；低情景计入 Rubin 量产后良率和测试时间的改善" }
+resid_center = { value = 0.0, unit = "ratio", status = "unverified", basis = "假设", src = ["V8-K9"], as_of = "2026-11-29", note = "同上" }
+resid_stress = { value = 0.05, unit = "ratio", status = "unverified", basis = "假设", src = ["V8-K9"], as_of = "2026-11-29", note = "同上" }
+
+# ---------------------------------------------------------------- 一致预期（分析师平均预测，不是股价）
+[consensus]
+eps_fy28 = { value = 16.61, unit = "USD", status = "verified", basis = "行情网站", src = ["NVDA-039", "V8-M1"], as_of = "2026-11-24", note = "2028 财年非 GAAP 每股盈利一致预期；11-27 再查未变" }
+rev_fy28 = { value = 726.02, unit = "USD_bn", status = "verified", basis = "行情网站", src = ["NVDA-040"], as_of = "2026-11-24", note = "2028 财年收入一致预期，增长 71.4%" }
+
+# ---------------------------------------------------------------- 公司文件里的其他数（季度路径、采购承诺、股数）
+[corporate]
+rev_q2fy27 = { value = 96.2, unit = "USD_bn", status = "verified", basis = "一手", src = ["V8-M6"], as_of = "2026-11-17", note = "2027 财年第二季度收入" }
+rev_q3fy27 = { value = 115.844, unit = "USD_bn", status = "verified", basis = "一手", src = ["V8-M6"], as_of = "2026-11-17", note = "2027 财年第三季度收入，同比 +103%" }
+shares_q3fy26 = { value = 24.483, unit = "bn_shares", status = "verified", basis = "一手", src = ["V8-M3"], as_of = "2026-11-17", note = "上年同期稀释股数，用于回购敏感性" }
+supply_commit_total = { value = 390.0, unit = "USD_bn", status = "verified", basis = "一手", src = ["V8-S5"], as_of = "2026-11-17", note = "供应和产能承诺，主要是多年期内存采购" }
+supply_commit_prior = { value = 279.0, unit = "USD_bn", status = "verified", basis = "一手", src = ["V8-S5"], as_of = "2026-11-17", note = "上季度" }
+supply_commit_fy28 = { value = 203.0, unit = "USD_bn", status = "verified", basis = "一手", src = ["V8-S5"], as_of = "2026-11-17", note = "其中 2028 财年到期；含多年期内存和产能预订，不等于当年销售成本" }
+ceo_transition = { value = "董事会 2026-11-11 接受黄仁勋辞职，11-12 公告；董事会独立委员会在调查", unit = "text", status = "verified", basis = "一手", src = ["V8-M2a"], as_of = "2026-11-12", note = "治理风险；报告不展开调查内容" }
+
+# ---------------------------------------------------------------- 只供隐含股价模块使用的行情数据（经营报告不读这一节）
+[market]
+close_2026_11_25 = { value = 149.30, unit = "USD", status = "verified", basis = "媒体", src = ["01-N1"], as_of = "2026-11-25", note = "11-25 收盘；不变倍数 8.9886 的分子" }
+close_2026_11_27 = { value = 150.49, unit = "USD", status = "verified", basis = "行情网站", src = ["V8-M1"], as_of = "2026-11-27", note = "11-27 收盘（半日市），只作对照，不和 8.9886 混用" }
+high_52w = { value = 243.37, unit = "USD", status = "verified", basis = "媒体", src = ["01-N1"], as_of = "2026-11-25", note = "52 周高点" }
+
+# ---------------------------------------------------------------- 检验点日期
+[checkpoints]
+q4fy27_report = { value = "2027 年 2 月下旬（未公布；上一年是 2026-02-25）", unit = "text", status = "unverified", basis = "未核实", src = ["V8-M4"], as_of = "2026-11-29", note = "英伟达第四季度财报日期没有公布，只写月份" }
+mu_fq1_27_report = { value = "2026-12-17", unit = "text", status = "verified", basis = "行情网站", src = ["HBM-063"], as_of = "2026-11-20", note = "美光财报：2027 年 HBM 价格涨幅和合约覆盖" }

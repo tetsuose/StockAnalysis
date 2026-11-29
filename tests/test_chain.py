@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from stockanalysis import supply_chain as sc
+from stockanalysis import chain as sc
 from stockanalysis.data import fx, xbrl
 from stockanalysis.quarterly import build_quarterly, calendar_quarter, quarterly_flow
 from stockanalysis.statements import FOREIGN_ANNUAL_FORMS, US_BASIS, build_statements, detect_basis
@@ -193,3 +193,62 @@ def test_fx_period_average_and_usd_passthrough():
     rates = pd.Series([0.03, 0.04, 0.05], index=pd.to_datetime(["2024-12-31", "2025-06-30", "2026-01-02"]))
     assert fx.usd_per_unit("TWD", date(2025, 1, 1), date(2025, 12, 31), rates) == pytest.approx(0.04)
     assert fx.usd_per_unit("USD", date(2025, 1, 1), date(2025, 12, 31)) == 1.0
+
+
+# ---------- 最新一季（业绩 8-K）与情景核对 ----------
+
+def test_supply_commitment_change_from_quarterly_wording():
+    t = "Our supply commitments increased from $279 billion last quarter to $390 billion, primarily"
+    assert sc.supply_commitment_change(t) == (279e9, 390e9)
+    t2 = "we increased our supply and capacity commitments from $119 billion last quarter to $279 billion as of July"
+    assert sc.supply_obligations_from_text(t2) == pytest.approx(279e9)
+
+
+def _release(text, end=date(2026, 10, 25)):
+    f = xbrl.Filing(1, "0000000001-26-000001", "8-K", "2026-11-17", "2026-11-17", "x.htm")
+    return sc.EarningsRelease(f, end, ["pr.htm"], text)
+
+
+def test_crosscheck_extracts_and_compares_with_scenario_inputs():
+    from stockanalysis import crosscheck as cc
+    from stockanalysis.supplychain.inputs import Dataset, Input
+
+    def inp(key, value):
+        return Input(key, value, "USD_bn", "verified", "一手", ("X",), "2026-11-17")
+    ds = Dataset("t", {}, {"a.rev": inp("a.rev", 115.844), "a.gm": inp("a.gm", 0.70)})
+    facts = [cc.Fact("收入", r"Revenue \$ ([\d,]+)", scale=1e-3, key="a.rev"),
+             cc.Fact("毛利率指引", r"between ([\d.]+)% and ([\d.]+)%", groups=(1, 2), scale=0.01, key="a.gm"),
+             cc.Fact("存货", r"Inventories ([\d,]+)", scale=1e-3)]
+    text = "Revenue $ 115,844 ... gross margins are expected to be between 71.0% and 72.0%. Inventories 39,724"
+    out = cc.check(ds, _release(text), date(2026, 10, 25), facts).set_index("key")
+    assert out.at["a.rev", "verdict"] == "一致"
+    assert out.at["a.gm", "sec"] == pytest.approx(0.715)
+    assert out.at["a.gm", "verdict"] == "不一致"          # 情景 0.70 对原文中点 0.715
+    assert "a.inv" not in out.index and len(out) == 2     # 没有 key 的事实只展示不核对
+    assert cc.extract(_release(text), facts)["存货"] == pytest.approx(39.724)
+    # 业绩公告已经换成下一季：不拿新数去比旧输入
+    later = cc.check(ds, _release(text, date(2027, 1, 31)), date(2026, 10, 25), facts)
+    assert later["verdict"].str.startswith("不适用").all()
+
+
+def test_crosscheck_missing_sentence_is_reported_not_guessed():
+    from stockanalysis import crosscheck as cc
+    from stockanalysis.supplychain.inputs import Dataset, Input
+    ds = Dataset("t", {}, {"a.x": Input("a.x", 1.0, "USD_bn", "verified", "一手", ("X",), "2026-11-17")})
+    out = cc.check(ds, _release("nothing"), date(2026, 10, 25), [cc.Fact("x", r"X is \$([\d.]+)", key="a.x")])
+    assert out.iloc[0]["verdict"] == "原文里没找到" and out.iloc[0]["sec"] is None
+
+
+def test_customer_shares_from_release():
+    from stockanalysis import crosscheck as cc
+    t = ("For the first nine months of fiscal year 2027, four direct customers represented 13%, 12%, 12%, "
+         "and 11% of total revenue, all of which")
+    assert cc.customer_shares(_release(t)) == [0.13, 0.12, 0.12, 0.11]
+
+
+def test_nvda_crosscheck_keys_exist_in_scenario_data():
+    from stockanalysis import crosscheck as cc
+    from stockanalysis.supplychain.inputs import load
+    ds = load("nvda")
+    missing = [f.key for f in cc.NVDA_FACTS if f.key and f.key not in ds]
+    assert missing == []
