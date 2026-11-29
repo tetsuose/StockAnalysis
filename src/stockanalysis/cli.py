@@ -3,6 +3,7 @@
 uv run stockanalysis report AAPL KO   单公司报告 → reports/<TICKER>.md
 uv run stockanalysis panel            用 SEC 批量包构建全市场面板
 uv run stockanalysis market           全市场基准报告 → reports/market_benchmark.md
+uv run stockanalysis forecast         净利润样本外预测 → reports/earnings_forecast.md
 """
 
 from __future__ import annotations
@@ -11,7 +12,7 @@ import argparse
 from pathlib import Path
 
 from .data import sec
-from .report import render, render_market
+from .report import render, render_forecast, render_market
 from .statements import build_statements
 from .universe import PANEL, build_all, load_panel
 
@@ -39,6 +40,7 @@ def main() -> None:
     p = sub.add_parser("panel", help="构建全市场面板")
     p.add_argument("--workers", type=int, default=6)
     p.add_argument("--keep-submissions-zip", action="store_true")
+    sub.add_parser("forecast", help="净利润样本外预测检验")
     m = sub.add_parser("market", help="全市场基准报告")
     m.add_argument("--out", type=Path, default=REPORTS)
     args = ap.parse_args()
@@ -51,6 +53,13 @@ def main() -> None:
             print(analyze(tk, args.out, panel))
     elif args.cmd == "panel":
         build_all(workers=args.workers, delete_submissions_zip=not args.keep_submissions_zip)
+    elif args.cmd == "forecast":
+        from . import forecast as fc
+        res = fc.run_oos(fc.build_features(load_panel()))
+        REPORTS.mkdir(parents=True, exist_ok=True)
+        path = REPORTS / "earnings_forecast.md"
+        path.write_text(render_forecast(res))
+        print(path)
     elif args.cmd == "market":
         args.out.mkdir(parents=True, exist_ok=True)
         path = args.out / "market_benchmark.md"

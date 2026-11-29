@@ -11,6 +11,7 @@
 ## 文档
 
 - [公司基本面分析框架（不涉及股价）](docs/research/fundamental-analysis-framework.md)：当前使用的框架与文献依据
+- [实验结果：过去的财报和行业供需能否预测下一年净利润](docs/research/earnings-predictability-results.md)
 - [股票收益预测方法文献综述](docs/research/empirical-fundamental-methods.md)：涉及股价的方法，后续阶段参考
 
 ## 使用
@@ -29,6 +30,7 @@ curl -A "$UA" -o data/raw/sec/bulk/companyfacts.zip https://www.sec.gov/Archives
 curl -A "$UA" -o data/raw/sec/bulk/submissions.zip https://www.sec.gov/Archives/edgar/daily-index/bulkdata/submissions.zip
 uv run stockanalysis panel    # 构建面板，提取行业代码后删除 submissions.zip
 uv run stockanalysis market   # → reports/market_benchmark.md
+uv run stockanalysis forecast # 净利润样本外预测检验 → reports/earnings_forecast.md
 ```
 
 有了面板之后，单公司报告会自动加上"和全市场、同行业比较"一节。
@@ -47,6 +49,7 @@ uv run stockanalysis market   # → reports/market_benchmark.md
 | `src/stockanalysis/stability.py` | 时间维度：稳定性、持续性、样本外可预测性 |
 | `src/stockanalysis/universe.py` | 用 SEC 批量包构建全市场面板（含已退市公司） |
 | `src/stockanalysis/benchmark.py` | 横截面分布、行业分位、时间维度文献规律复验 |
+| `src/stockanalysis/forecast.py` | 下一年净利润的样本外预测检验（逐年滚动，不用未来数据） |
 | `src/stockanalysis/report.py` | 生成 Markdown 报告 |
 
 ## 免责声明
