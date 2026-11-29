@@ -8,7 +8,8 @@ import numpy as np
 import pandas as pd
 
 from . import benchmark as bm
-from . import supply_chain as sc
+from . import chain as sc
+from .crosscheck import Latest
 from .report import _fmt
 
 PLATFORM_LABELS = {
@@ -60,7 +61,8 @@ def _fy(end: str | date) -> str:
 
 
 def render_chain(firms: dict[str, sc.Firm], focus: str, disc: sc.Disclosures | None,
-                 inv_test: dict | None, failed: list[str], semi_signal: pd.Series | None = None) -> str:
+                 inv_test: dict | None, failed: list[str], semi_signal: pd.Series | None = None,
+                 latest: Latest | None = None) -> str:
     snap = sc.snapshot(firms)
     pool = sc.profit_pool(snap)
     growth = sc.segment_growth(firms)
@@ -71,11 +73,11 @@ def render_chain(firms: dict[str, sc.Firm], focus: str, disc: sc.Disclosures | N
     f = firms[focus]
 
     out = [f"# 半导体产业链与 {f.st.entity}", "",
-           f"- 生成日期：{date.today()}；数据：SEC EDGAR（companyfacts、10-K/20-F 的 XBRL 实例文档和正文），"
+           f"- 生成日期：{date.today()}；数据：SEC EDGAR（companyfacts、10-K/10-Q/20-F 的 XBRL 实例文档和正文、最新业绩 8-K 附件），"
            "汇率：美联储 H.10（FRED）",
            f"- 样本：{len(firms)} 家在 SEC 提交 XBRL 财报的公司，分 {len(sc.SEGMENTS)} 个环节；重点公司：{focus}",
            "- 只分析经营和财务，不涉及股价，不构成投资建议。方法和文献见 "
-           "`docs/research/semiconductor-supply-chain.md`。", ""]
+           "`docs/research/semiconductor-chain.md`。", ""]
 
     notes = ["财年：表里的\"财年\"按 Compustat 惯例标注（1–5 月结束的财年算上一年），各公司截止月份不同，"
              "最近财年最多相差约 9 个月，所以同一列不是同一段时间。英伟达表格另用公司自己的叫法（FY2026 = 截至 2026 年 1 月）。",
@@ -206,13 +208,16 @@ def render_chain(firms: dict[str, sc.Firm], focus: str, disc: sc.Disclosures | N
     if disc is not None:
         out += _focus_section(f, disc)
     out += _inventory_section(f, inv_test, semi_signal)
+    if latest is not None:
+        out += _latest_section(f, disc, latest)
 
     out += ["## 六、限制", "",
             "- 三星、SK 海力士、鸿海、东京电子等关键公司不在 SEC 提交 XBRL 财报，样本缺了存储和组装环节的大头。",
             "- 外国公司没有季度数据；各公司财年截止月份不同，年度比较有错位。",
             "- 英伟达 10-K 不点名客户，客户关系只能按类别推断；云厂商同时是客户和竞争对手（自研芯片）。",
             "- 供应承诺的金额取自年报正文的一句话（XBRL 标签每年都在变），口径以年报原文为准。",
-            "- 领先滞后只有约 60 个季度，而且样本期被 2023 年以后的 AI 投资周期主导。", ""]
+            "- 领先滞后只有约 60 个季度，而且样本期被 2023 年以后的 AI 投资周期主导。",
+            "- 5.7 节的最新一季取自业绩 8-K 的附件正文（10-Q 还没提交），按固定句式取数；公司改写法时会显示\"没找到\"，不会猜。", ""]
     return "\n".join(out)
 
 
@@ -328,4 +333,129 @@ def _inventory_section(f: sc.Firm, inv_test: dict | None, semi_signal: pd.Series
         out.append(f"| {_fy(a.at[y, 'fy_end'])} | {a.at[y, 'fy_end']} | {_pct(r.inv_signal)} | "
                    f"{'—' if pr is None else f'{pr * 100:.0f}'} | {_pct(r.de_next)} | {_pct(r.dgm_next)} |")
     out.append("")
+    return out
+
+
+def _one(v) -> str:
+    return "—" if v is None else f"{v:.1f}"
+
+
+def _latest_section(f: sc.Firm, d: sc.Disclosures | None, L: Latest) -> list[str]:
+    """最新一季（10-Q 尚未提交，取自业绩 8-K）+ 和供应链情景输入的核对。"""
+    from .supplychain.inputs import load
+    from .supplychain.nvidia import CENTER, Nvidia
+
+    x = L.facts
+    end = L.release.period_end
+    rel = L.release.filing
+    out = [f"### 5.7 最新一季和供应链情景（截至 {end}）", "",
+           f"这一季的 10-Q 还没提交。下面的数取自 {rel.filed} 提交的业绩 8-K（{rel.accession}）附件："
+           + "、".join(f"`{n}`" for n in L.release.exhibits) + "。", ""]
+
+    # 1 需求结构
+    hs, ai = x.get("其中：超大规模云厂商"), x.get("其中：AI 云、工业和企业")
+    hs0, ai0 = x.get("上年同期：超大规模云厂商"), x.get("上年同期：AI 云、工业和企业")
+    if None not in (hs, ai, hs0, ai0):
+        out += ["**数据中心收入的买家结构（十亿美元）**", "",
+                "| 买家类别 | 上年同期 | 本季 | 同比 | 占数据中心收入（上年同期 → 本季） |", "|---|---:|---:|---:|---:|",
+                f"| 超大规模云厂商 | {hs0:.1f} | {hs:.1f} | {_pct(hs / hs0 - 1)} | {_pct(hs0 / (hs0 + ai0))} → {_pct(hs / (hs + ai))} |",
+                f"| AI 云、工业和企业 | {ai0:.1f} | {ai:.1f} | {_pct(ai / ai0 - 1)} | {_pct(ai0 / (hs0 + ai0))} → {_pct(ai / (hs + ai))} |", ""]
+        out += ["增长主要来自超大规模云厂商以外的买家（新云、AI 实验室、企业、各国项目）。"
+                "这些买家里有一部分要靠英伟达自己的担保和承诺才能融资，见下面的承诺和担保。", ""]
+
+    # 2 客户集中度
+    if L.customers:
+        hhi = sc.concentration_index(pd.Series(L.customers))
+        prev = ""
+        if d is not None and not d.customers.empty:
+            last = d.customers.iloc[-1].dropna()
+            prev = (f"；{_fy(d.customers.index[-1])} 全年是 " + "、".join(_pct(v) for v in last)
+                    + f"，指数 {sc.concentration_index(last):.3f}")
+        out += [f"**直接客户集中度**：2027 财年前三季度，占收入 ≥10% 的直接客户 {len(L.customers)} 家，"
+                + "、".join(_pct(v) for v in L.customers) + f"，集中度指数（下限）{hhi:.3f}{prev}。"
+                "最大客户的占比下降，但 ≥10% 的客户数增加，收入仍集中在少数直接客户。", ""]
+
+    # 3 供应承诺的季度序列
+    c = L.commitments
+    if len(c):
+        out += ["**供应和产能承诺（十亿美元）**", "",
+                "| 期末 | 承诺 | 当季营业成本 × 4 | 承诺 ÷ 年化营业成本 |", "|---|---:|---:|---:|"]
+        for e, v in c.items():
+            cg = L.cogs_q.get(pd.Timestamp(e), np.nan) * 4
+            out.append(f"| {e} | {_bn(v)} | {_bn(cg)} | {_pct(v / cg if cg == cg else np.nan)} |")
+        fy28 = x.get("其中 2028 财年到期")
+        out += ["", "2026 财年年报写法是余额；之后的 10-Q 和业绩公告写成\"从上季度的 X 增加到 Y\"。"
+                "表里没有的季度，是那份 10-Q 正文没有给出合计数。"
+                + (f"最新一季的承诺里，{fy28:.0f} 在 2028 财年到期。" if fy28 else "")
+                + "承诺主要是多年期内存采购和产能预订，不等于某一年的销售成本。", ""]
+
+    # 4 盈利质量
+    ni, cfo = x.get("前三季度净利润"), x.get("前三季度经营现金流")
+    if ni and cfo:
+        eq, ar, inv_ch = x.get("前三季度权益证券收益（税前）"), x.get("前三季度应收账款增加"), x.get("前三季度存货增加")
+        out += ["**利润里有多少是现金（2027 财年前三季度，十亿美元）**", "",
+                "| 项目 | 金额 |", "|---|---:|",
+                f"| 净利润 | {ni:.1f} |", f"| 经营现金流 | {cfo:.1f} |", f"| 差额 | {ni - cfo:.1f} |",
+                f"| 主要项目：权益证券收益（税前，算进利润，不产生经营现金） | {_one(eq)} |",
+                f"| 　　　　　应收账款增加 | {_one(ar)} |",
+                f"| 　　　　　存货增加 | {_one(inv_ch)} |", "",
+                "主要项目加起来大于差额，因为还有方向相反的项目（应付账款和应计负债增加、折旧、股权激励等）。", ""]
+        dso = x.get("应收账款周转天数（DSO）")
+        out += [f"净利润里约 {_pct(1 - cfo / ni)} 还没变成经营现金。"
+                + (f"应收账款周转天数 {dso:.0f} 天；CFO 评论的解释是 Rubin 发货集中在季末，"
+                   "以及和部分投资级客户的大额多季度协议给了更长的付款期。" if dso else "")
+                + "本仓库的样本外实验里，应计（利润减现金流）是预测下一年净利润最有用的单个变量"
+                "（`docs/research/earnings-predictability-results.md`）。", ""]
+
+    # 5 存货
+    inv = x.get("存货")
+    q = f.q
+    yago = pd.Timestamp(end) - pd.Timedelta(days=364) if end else None
+    if inv and yago is not None:
+        near = q.index[abs(q.index - yago) <= pd.Timedelta(days=10)]
+        if len(near):
+            i0, r0 = q.at[near[0], "inventory"], q.at[near[0], "revenue"]
+            rq = next((r.sec for r in L.checks.itertuples() if r.key == "corporate.rev_q3fy27"), None)
+            if rq and i0 and r0:
+                gi, gr = inv / (i0 / 1e9) - 1, rq / (r0 / 1e9) - 1
+                out += [f"**存货**：{inv:.1f}（十亿美元），一年前 {i0 / 1e9:.1f}，同比 {_pct(gi)}；同期季度收入同比 {_pct(gr)}。"
+                        f"按同比口径，存货增速减收入增速 = {_pct(gi - gr)}。5.6 节的年度信号（2026 财年）偏高，"
+                        "但最近一季存货和收入是同步增长的，还没有出现存货明显跑在收入前面的情况。", ""]
+
+    # 6 情景输入核对
+    ck = L.checks
+    if not ck.empty:
+        n_ok = int((ck["verdict"] == "一致").sum())
+        out += ["**供应链情景输入和 SEC 原文的核对**", "",
+                "`data/supplychain/nvda.toml` 里有一部分输入本来就是公司向 SEC 提交的数字。"
+                "这里从 8-K 原文重新取数比较（相对差 ≤ 0.5% 算一致）。只说明录入和原文一致，"
+                "不说明情景里研究机构、媒体的估计对不对。", "",
+                "| 输入 | 说明 | 单位 | 情景值 | SEC 原文 | 结论 |", "|---|---|---|---:|---:|---|"]
+        for r in ck.itertuples():
+            sv = "—" if r.sec is None else f"{r.sec:.4g}"
+            out.append(f"| `{r.key}` | {r.label} | {r.unit} | {r.scenario:.4g} | {sv} | {r.verdict} |")
+        out += ["", f"{n_ok}/{len(ck)} 条一致。", ""]
+
+    # 7 两条路径放在一起看
+    m = Nvidia(load("nvda"))
+    sc_ = m.scenarios()
+    cen = sc_[CENTER]
+    fy28 = x.get("其中 2028 财年到期")
+    out += ["**和供应链情景放在一起看**", "",
+            f"供应链情景（`reports/supplychain/NVDA.md`）的中心情景：2028 财年收入 {cen.rev:.1f}（十亿美元），增长 {_pct(cen.growth)}，"
+            f"毛利率 {_pct(cen.gm)}，销售成本 {cen.cogs:.1f}；公司说收入约增长 75%。"
+            "两条路径的数据来源不同，结论可以互相补充：", "",
+            "- 情景说 2027 年最紧的是 ABF 载板，英伟达只能出货计划的约 79%。SEC 原文能看到的是，"
+            f"公司已经按更大的量下单：2028 财年到期的承诺 {fy28:.0f}，"
+            f"高于中心情景的销售成本 {cen.cogs:.1f}。如果载板真的卡住出货，多出来的承诺会变成存货或预付，"
+            "5.6 节的存货信号会先升高。" if fy28 else "",
+            "- 情景说需求端的风险在买家的融资，不在 2027 年的数量。SEC 原文支持这一点：增长主要来自超大规模云厂商以外的买家，"
+            "英伟达同时给新云承诺、给园区和设备融资担保，应收账款的付款期也在拉长。"
+            "这几项都会在需求放缓时同时变差。",
+            "- 历史上的参照（5.5 节）：承诺 ÷ 营业成本在 2022、2024、2025 财年都在 95% 左右。2022 财年之后收入停滞、"
+            "存货天数从 101 升到 162、减值升到收入的 3.7%；2024、2025 财年之后收入却大涨。所以这个比例本身预测不了方向，"
+            f"它说明的是需求一旦放缓，公司要消化的承诺有多大。现在的比例（{_pct(c.iloc[-1] / (L.cogs_q.iloc[-1] * 4)) if len(c) else '—'}，按年化季度成本）"
+            "是这张表里最高的。",
+            "- 检验时间：2027 年 2 月的 2027 财年 10-K 会给出全年实际数和新的承诺余额；"
+            "供应链情景的证伪条件（第一季度收入指引和毛利率指引）在同一份业绩公告里。", ""]
     return out

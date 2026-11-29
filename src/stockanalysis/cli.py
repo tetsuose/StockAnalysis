@@ -1,15 +1,20 @@
 """命令行。
 
-uv run stockanalysis report AAPL KO   单公司报告 → reports/<TICKER>.md
-uv run stockanalysis panel            用 SEC 批量包构建全市场面板
-uv run stockanalysis market           全市场基准报告 → reports/market_benchmark.md
-uv run stockanalysis forecast         净利润样本外预测 → reports/earnings_forecast.md
-uv run stockanalysis chain NVDA       半导体产业链 + 重点公司 → reports/semiconductor_chain.md
+uv run stockanalysis report AAPL KO       单公司报告 → reports/<TICKER>.md
+uv run stockanalysis panel                用 SEC 批量包构建全市场面板
+uv run stockanalysis market               全市场基准报告 → reports/market_benchmark.md
+uv run stockanalysis forecast             净利润样本外预测 → reports/earnings_forecast.md
+uv run stockanalysis chain NVDA           半导体产业链（SEC 历史数据）+ 重点公司 → reports/semiconductor_chain.md
+uv run stockanalysis supplychain NVDA MU SNDK
+                                          供应链约束下的经营与盈利情景 → reports/supplychain/<TICKER>.md
+uv run stockanalysis implied-price NVDA MU SNDK
+                                          不变倍数下的隐含股价（派生输出）→ reports/supplychain/implied_price.md
 """
 
 from __future__ import annotations
 
 import argparse
+import sys
 from pathlib import Path
 
 from .data import sec, xbrl
@@ -18,22 +23,78 @@ from .statements import build_statements
 from .universe import PANEL, build_all, load_panel
 
 REPORTS = Path(__file__).resolve().parents[2] / "reports"
+SUPPLYCHAIN_REPORTS = REPORTS / "supplychain"
 
 
 def analyze(ticker: str, out_dir: Path = REPORTS, panel=None) -> Path:
+    from .supplychain.render import sec_section
+
     cik = sec.ticker_to_cik(ticker)
     facts, notes = xbrl.fill_missing_annuals(cik, sec.company_facts(cik))
     st = build_statements(facts)
     sub = sec.submissions(cik)
     sic = int(sub["sic"]) if sub.get("sic") else None
-    md = render(st, sic=sic, sic_desc=sub.get("sicDescription", ""), panel=panel, notes=notes)
+    extra = sec_section(ticker)   # 只有 data/supplychain 里有数据的公司才有，其余公司报告不变
+    md = render(st, sic=sic, sic_desc=sub.get("sicDescription", ""), panel=panel, notes=notes,
+                extra_sections=[extra] if extra else None)
     out_dir.mkdir(parents=True, exist_ok=True)
     path = out_dir / f"{ticker.upper()}.md"
     path.write_text(md)
     return path
 
 
+def _check_supplychain_data() -> None:
+    from .supplychain import DATASETS, inputs
+
+    sources = inputs.load_sources()
+    problems = inputs.validate_sources(sources)
+    for name in sorted(set(DATASETS.values())):
+        problems += inputs.validate(inputs.load(name), sources)
+    if problems:
+        sys.exit("data/supplychain 数据没有通过检查：\n" + "\n".join(f"- {p}" for p in problems))
+
+
+def supplychain(tickers: list[str], out_dir: Path = SUPPLYCHAIN_REPORTS) -> tuple[list[Path], list[str]]:
+    """生成供应链经营报告。返回 (写出的文件, 跳过的原因)。"""
+    from .supplychain import render as sc
+    from .supplychain.inputs import UnverifiedInputError
+
+    _check_supplychain_data()
+    out_dir.mkdir(parents=True, exist_ok=True)
+    paths, skipped = [], []
+    for tk in tickers:
+        try:
+            md = sc.render(tk)
+        except UnverifiedInputError as e:
+            skipped.append(f"跳过 {tk.upper()}：{e}")
+            continue
+        except KeyError as e:
+            skipped.append(f"跳过 {tk.upper()}：{e.args[0]}")
+            continue
+        path = out_dir / f"{tk.upper()}.md"
+        path.write_text(md)
+        paths.append(path)
+    return paths, skipped
+
+
+def implied_price(tickers: list[str], out_dir: Path = SUPPLYCHAIN_REPORTS) -> Path:
+    from .supplychain import REPORTABLE
+    from .supplychain.inputs import load
+    from .supplychain.render import render_implied
+
+    _check_supplychain_data()
+    bad = [t for t in tickers if t.upper() not in REPORTABLE]
+    if bad:
+        sys.exit(f"隐含股价只对 {', '.join(REPORTABLE)} 生成（{', '.join(bad)} 没有已核验的每股盈利情景）")
+    out_dir.mkdir(parents=True, exist_ok=True)
+    path = out_dir / "implied_price.md"
+    path.write_text(render_implied(load("nvda"), load("memory"), tuple(t.upper() for t in tickers)))
+    return path
+
+
 def main() -> None:
+    from .supplychain import REPORTABLE
+
     ap = argparse.ArgumentParser(description="用 SEC 10-K 数据做公司基本面分析")
     sub = ap.add_subparsers(dest="cmd", required=True)
     r = sub.add_parser("report", help="单公司报告")
@@ -48,6 +109,12 @@ def main() -> None:
     c.add_argument("--out", type=Path, default=REPORTS)
     m = sub.add_parser("market", help="全市场基准报告")
     m.add_argument("--out", type=Path, default=REPORTS)
+    s = sub.add_parser("supplychain", help="行业供需与供应链约束下的经营与盈利情景（不涉及股价）")
+    s.add_argument("tickers", nargs="*", default=list(REPORTABLE))
+    s.add_argument("--out", type=Path, default=SUPPLYCHAIN_REPORTS)
+    ip = sub.add_parser("implied-price", help="不变倍数下的隐含股价（派生输出，单独报告）")
+    ip.add_argument("tickers", nargs="*", default=list(REPORTABLE))
+    ip.add_argument("--out", type=Path, default=SUPPLYCHAIN_REPORTS)
     args = ap.parse_args()
 
     if args.cmd == "report":
@@ -66,25 +133,37 @@ def main() -> None:
         path.write_text(render_forecast(res))
         print(path)
     elif args.cmd == "chain":
-        from . import supply_chain as sc
+        from . import chain as sc
         from .chain_report import render_chain
         firms, failed = sc.load_chain()
         focus = args.focus.upper()
         if focus not in firms:
-            raise SystemExit(f"{focus} 不在产业链样本里（见 supply_chain.SEGMENTS）")
+            raise SystemExit(f"{focus} 不在产业链样本里（见 chain.SEGMENTS）")
         disc = sc.disclosures(firms[focus].st.cik)
         inv, dist = sc.inventory_signal_test(load_panel()) if PANEL.exists() else (None, None)
         if inv is None:
             print("提示：没有全市场面板，跳过存货信号的全市场复验。")
         args.out.mkdir(parents=True, exist_ok=True)
         path = args.out / "semiconductor_chain.md"
-        path.write_text(render_chain(firms, focus, disc, inv, failed, dist))
+        from .crosscheck import build_latest
+        latest = build_latest(firms[focus])
+        path.write_text(render_chain(firms, focus, disc, inv, failed, dist, latest))
         print(path)
     elif args.cmd == "market":
         args.out.mkdir(parents=True, exist_ok=True)
         path = args.out / "market_benchmark.md"
         path.write_text(render_market(load_panel()))
         print(path)
+    elif args.cmd == "supplychain":
+        paths, skipped = supplychain(args.tickers, args.out)
+        for path in paths:
+            print(path)
+        for msg in skipped:
+            print(msg, file=sys.stderr)
+        if skipped:
+            sys.exit(1)
+    elif args.cmd == "implied-price":
+        print(implied_price(args.tickers, args.out))
 
 
 if __name__ == "__main__":
