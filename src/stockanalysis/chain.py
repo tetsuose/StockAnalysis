@@ -18,6 +18,7 @@
 from __future__ import annotations
 
 import html
+import json
 import re
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
@@ -362,42 +363,83 @@ _PERIOD_ENDED = re.compile(r"(?:third|second|first|fourth) quarter (?:of fiscal 
                            r"([A-Z][a-z]+ \d{1,2}, \d{4})")
 
 
+def _release(cik: int, r: dict, i: int) -> EarningsRelease:
+    f = xbrl.Filing(cik, r["accessionNumber"][i], r["form"][i], r["reportDate"][i], r["filingDate"][i],
+                    r["primaryDocument"][i])
+    base = xbrl.ARCHIVE.format(cik=cik, acc=f.accession.replace("-", ""))
+    cache = xbrl.FILINGS_CACHE / str(cik) / f.accession
+    names_path = cache / "_exhibits.txt"
+    if names_path.exists():
+        names = names_path.read_text().split()
+    else:
+        items = json.loads(xbrl._get(base + "index.json"))["directory"]["item"]
+        names = sorted(x["name"] for x in items if x["name"].endswith(".htm")
+                       and x["name"] != f.primary_doc and not re.fullmatch(r"R\d+\.htm", x["name"])
+                       and "index" not in x["name"])
+        cache.mkdir(parents=True, exist_ok=True)
+        names_path.write_text("\n".join(names))
+    texts = []
+    for n in names:
+        p = cache / n
+        if not p.exists():
+            p.write_bytes(xbrl._get(base + n))
+        texts.append(_plain_text(p.read_bytes()))
+    text = " ".join(texts)
+    m = _PERIOD_ENDED.search(text)
+    end = datetime.strptime(m.group(1), "%B %d, %Y").date() if m else None
+    return EarningsRelease(f, end, names, text)
+
+
+def earnings_releases(cik: int, since: str = "2022-01-01") -> list[EarningsRelease]:
+    """submissions 里全部业绩 8-K（第 2.02 项），新的在前；附件缓存在 data/raw/sec/filings。"""
+    r = sec.submissions(cik)["filings"]["recent"]
+    items = r.get("items") or [""] * len(r["form"])
+    return [_release(cik, r, i) for i, form in enumerate(r["form"])
+            if form == "8-K" and "2.02" in items[i] and r["filingDate"][i] >= since]
+
+
 def latest_earnings_release(cik: int) -> EarningsRelease | None:
     """比最新 10-Q / 10-K 更新的业绩 8-K（第 2.02 项）；没有就返回 None。"""
     r = sec.submissions(cik)["filings"]["recent"]
     periodic = [r["filingDate"][i] for i, f in enumerate(r["form"]) if f in ("10-Q", "10-K", "20-F")]
     last_periodic = max(periodic) if periodic else ""
+    items = r.get("items") or [""] * len(r["form"])
     for i, form in enumerate(r["form"]):
-        if form != "8-K" or "2.02" not in (r.get("items") or [""] * len(r["form"]))[i]:
-            continue
-        if r["filingDate"][i] <= last_periodic:
-            return None
-        f = xbrl.Filing(cik, r["accessionNumber"][i], form, r["reportDate"][i], r["filingDate"][i],
-                        r["primaryDocument"][i])
-        base = xbrl.ARCHIVE.format(cik=cik, acc=f.accession.replace("-", ""))
-        cache = xbrl.FILINGS_CACHE / str(cik) / f.accession
-        names_path = cache / "_exhibits.txt"
-        if names_path.exists():
-            names = names_path.read_text().split()
-        else:
-            import json
-            items = json.loads(xbrl._get(base + "index.json"))["directory"]["item"]
-            names = sorted(i["name"] for i in items if i["name"].endswith(".htm")
-                           and i["name"] != f.primary_doc and not re.fullmatch(r"R\d+\.htm", i["name"])
-                           and "index" not in i["name"])
-            cache.mkdir(parents=True, exist_ok=True)
-            names_path.write_text("\n".join(names))
-        texts = []
-        for n in names:
-            p = cache / n
-            if not p.exists():
-                p.write_bytes(xbrl._get(base + n))
-            texts.append(_plain_text(p.read_bytes()))
-        text = " ".join(texts)
-        m = _PERIOD_ENDED.search(text)
-        end = datetime.strptime(m.group(1), "%B %d, %Y").date() if m else None
-        return EarningsRelease(f, end, names, text)
+        if form == "8-K" and "2.02" in items[i]:
+            return _release(cik, r, i) if r["filingDate"][i] > last_periodic else None
     return None
+
+
+_REV_GUIDE = re.compile(r"Revenue is expected to be \$([\d.]+) billion")
+_REV_REPORTED = re.compile(r"revenue for the (?:first|second|third|fourth) quarter (?:of fiscal \d{4} )?ended "
+                           r"([A-Z][a-z]+ \d{1,2}, \d{4}),? of \$([\d.]+) billion")
+
+
+def revenue_guidance_history(releases: list[EarningsRelease], quarterly_revenue: pd.Series) -> pd.DataFrame:
+    """每份业绩公告给的下一季收入指引（区间中点），和下一季实际收入比较。
+
+    实际收入优先用 10-Q / 10-K 的 XBRL 单季数；还没有 10-Q 的季度，用下一份业绩公告里的"本季收入"。
+    """
+    reported: dict[date, float] = {}
+    for rel in releases:
+        m = _REV_REPORTED.search(rel.text)
+        if m:
+            reported[datetime.strptime(m.group(1), "%B %d, %Y").date()] = float(m.group(2)) * 1e9
+    actual = {d.date(): v for d, v in quarterly_revenue.dropna().items()}
+    for d, v in reported.items():
+        actual.setdefault(d, v)
+    ends = sorted(actual)
+    rows = []
+    for rel in sorted(releases, key=lambda x: x.filing.filed):
+        g = _REV_GUIDE.search(rel.text)
+        if not g or rel.period_end is None:
+            continue
+        nxt = [d for d in ends if 80 <= (d - rel.period_end).days <= 100]
+        a = actual[nxt[0]] if nxt else np.nan
+        guide = float(g.group(1)) * 1e9
+        rows.append({"filed": rel.filing.filed, "quarter_end": nxt[0] if nxt else None,
+                     "guide": guide, "actual": a, "surprise": a / guide - 1})
+    return pd.DataFrame(rows)
 
 
 def supply_commitments_quarterly(cik: int, release: EarningsRelease | None = None,

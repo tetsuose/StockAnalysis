@@ -191,7 +191,7 @@ shares_q3fy26 = { value = 24.483, unit = "bn_shares", status = "verified", basis
 supply_commit_total = { value = 390.0, unit = "USD_bn", status = "verified", basis = "一手", src = ["V8-S5"], as_of = "2026-11-17", note = "供应和产能承诺，主要是多年期内存采购" }
 supply_commit_prior = { value = 279.0, unit = "USD_bn", status = "verified", basis = "一手", src = ["V8-S5"], as_of = "2026-11-17", note = "上季度" }
 supply_commit_fy28 = { value = 203.0, unit = "USD_bn", status = "verified", basis = "一手", src = ["V8-S5"], as_of = "2026-11-17", note = "其中 2028 财年到期；含多年期内存和产能预订，不等于当年销售成本" }
-ceo_transition = { value = "董事会 2026-11-11 接受黄仁勋辞职，11-12 公告；董事会独立委员会在调查", unit = "text", status = "verified", basis = "一手", src = ["V8-M2a"], as_of = "2026-11-12", note = "治理风险；报告不展开调查内容" }
+ceo_transition = { value = "董事会 2026-11-11 接受黄仁勋辞职（11-12 公告），11-22 一致同意他复职（11-23 公告）；独立委员会对外国情报活动报道的调查继续，公司继续配合政府调查", unit = "text", status = "verified", basis = "一手", src = ["V8-M2a", "NVDA-8K-20261122"], as_of = "2026-11-23", note = "治理风险；报告不展开调查内容。原数据停在 11-12，2026-12-01 按 SEC 8-K 更新" }
 
 # ---------------------------------------------------------------- 只供隐含股价模块使用的行情数据（经营报告不读这一节）
 [market]
