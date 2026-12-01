@@ -130,6 +130,7 @@ class Latest:
     checks: pd.DataFrame
     commitments: pd.Series        # 美元
     cogs_q: pd.Series             # 季度营业成本（美元），含业绩公告那一季
+    guidance: pd.DataFrame        # 历次下一季收入指引和实际收入
 
 
 def build_latest(firm: sc.Firm, ds=None) -> Latest | None:
@@ -146,5 +147,6 @@ def build_latest(firm: sc.Firm, ds=None) -> Latest | None:
     cogs = firm.q["cogs"].dropna().copy()
     if release.period_end is not None and facts.get("第三季度营业成本") is not None:
         cogs.loc[pd.Timestamp(release.period_end)] = facts["第三季度营业成本"] * 1e9
+    guidance = sc.revenue_guidance_history(sc.earnings_releases(firm.st.cik), firm.q["revenue"])
     return Latest(release, facts, customer_shares(release), check(ds, release),
-                  sc.supply_commitments_quarterly(firm.st.cik, release), cogs.sort_index())
+                  sc.supply_commitments_quarterly(firm.st.cik, release), cogs.sort_index(), guidance)

@@ -14,6 +14,7 @@
 - [实验结果：过去的财报和行业供需能否预测下一年净利润](docs/research/earnings-predictability-results.md)
 - [半导体产业链研究：以英伟达为例](docs/research/semiconductor-chain.md)：只用 SEC 数据看过去——上下游经济性、周期与牛鞭效应、存货信号复验、英伟达的客户和供应承诺，以及和供应链情景的核对
 - [行业供需与供应链约束 → 利润](docs/research/supply-chain-to-earnings.md)：看下一年——第 1 层的后续阶段，供给约束下的利润情景，目前覆盖 NVDA、MU、SNDK；数据来源、核验状态和方法边界
+- [英伟达 2026、2027 年的盈利和股价：公司、市场和本仓库的判断（2026-12-01）](docs/research/nvda-fy2027-fy2028-outlook.md)：把两份研究、公司指引的历史准确度和股价放在一起；不构成投资建议
 - [股票收益预测方法文献综述](docs/research/empirical-fundamental-methods.md)：涉及股价的方法，后续阶段参考
 
 ## 使用

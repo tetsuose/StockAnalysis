@@ -252,3 +252,20 @@ def test_nvda_crosscheck_keys_exist_in_scenario_data():
     ds = load("nvda")
     missing = [f.key for f in cc.NVDA_FACTS if f.key and f.key not in ds]
     assert missing == []
+
+
+def test_revenue_guidance_history_uses_xbrl_then_next_release():
+    def rel(filed, end, text):
+        f = xbrl.Filing(1, f"acc-{filed}", "8-K", filed, filed, "x.htm")
+        return sc.EarningsRelease(f, end, ["pr.htm"], text)
+    rels = [
+        rel("2026-05-20", date(2026, 4, 26), "Revenue is expected to be $91.0 billion, plus or minus 2%."),
+        rel("2026-08-26", date(2026, 7, 26), "Revenue is expected to be $108.0 billion, plus or minus 2%."),
+        rel("2026-11-17", date(2026, 10, 25), "today reported revenue for the third quarter ended October 25, 2026, "
+            "of $115.8 billion ... Revenue is expected to be $130.0 billion"),
+    ]
+    q = pd.Series([81.6e9, 96.221e9], index=pd.to_datetime(["2026-04-26", "2026-07-26"]))
+    h = sc.revenue_guidance_history(rels, q).set_index("filed")
+    assert h.at["2026-05-20", "surprise"] == pytest.approx(96.221 / 91 - 1)
+    assert h.at["2026-08-26", "actual"] == pytest.approx(115.8e9)   # 10-Q 还没交，用下一份业绩公告
+    assert np.isnan(h.at["2026-11-17", "actual"])                     # 这一季还没出

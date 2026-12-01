@@ -422,6 +422,18 @@ def _latest_section(f: sc.Firm, d: sc.Disclosures | None, L: Latest) -> list[str
                         f"按同比口径，存货增速减收入增速 = {_pct(gi - gr)}。5.6 节的年度信号（2026 财年）偏高，"
                         "但最近一季存货和收入是同步增长的，还没有出现存货明显跑在收入前面的情况。", ""]
 
+    # 5b 公司指引的准确度
+    gh = L.guidance.dropna(subset=["surprise"])
+    if len(gh):
+        last = gh.tail(8)
+        worst = gh.loc[gh["surprise"].idxmin()]
+        out += ["**公司自己的下一季收入指引准不准（十亿美元）**", "",
+                "| 公告日 | 指引（中点） | 实际 | 实际 ÷ 指引 − 1 |", "|---|---:|---:|---:|"]
+        out += [f"| {r.filed} | {r.guide / 1e9:.1f} | {r.actual / 1e9:.1f} | {_pct(r.surprise)} |" for r in last.itertuples()]
+        out += ["", f"最近 {len(last)} 个季度，实际收入都高于指引，高出 {_pct(last['surprise'].min())} 到 {_pct(last['surprise'].max())}，"
+                f"中位数 {_pct(last['surprise'].median())}。{len(gh)} 次里唯一低于指引的是 {worst.filed} 那次，"
+                f"实际比指引低 {_pct(-worst.surprise)}（上一轮下行周期）。所以公司的指引在上行期偏保守，在拐点上不可靠。", ""]
+
     # 6 情景输入核对
     ck = L.checks
     if not ck.empty:
