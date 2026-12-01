@@ -58,6 +58,22 @@ ibiden_ono_ramp = { value = "2028 年第一季度开始爬坡", unit = "text", s
 unimicron_kf_ramp = { value = "2027 年第二季度开始增加产能，2028 年年中满产", unit = "text", status = "verified", basis = "一手", src = ["ABF-020"], as_of = "2026-10-21", note = "欣兴光复厂（KF）" }
 hbm4_yield_note = { value = "HBM4 良率低，Rubin 放量推迟到 2027 年", unit = "text", status = "verified", basis = "研究机构", src = ["V8-S3"], as_of = "2026-09-21", note = "TrendForce 报告摘要；HBM4 限制的是 Rubin 的占比，不限制 HBM 总量" }
 
+# ---------------------------------------------------------------- 公开产能（2026-12-01 本仓库读原页面核对）
+# 联动模板的"公开产能"口径用这一节替换 [supply] 里 v4.1 的供给；其他买家的需求仍是 v4.1。
+[capacity]
+hbm_2027_hana_bngb = { value = 39.2, unit = "bn_Gb", status = "verified", basis = "二手", src = ["CAP-HANA-HBM"], as_of = "2026-11-13", note = "韩亚证券：2027 年 HBM 出货，海力士 18.4、三星 16.0、美光 4.8；转述页说原报告按 GB 给出，Gb 是转述方换算" }
+hbm_2027_hana_demand_bngb = { value = 44.0, unit = "bn_Gb", status = "verified", basis = "二手", src = ["CAP-HANA-HBM"], as_of = "2026-11-13", note = "同一报告：2027 年 HBM 需求约 440 亿 Gb，高于供给 392 亿" }
+hbm_2027_ubs_samsung_bngb = { value = 23.0, unit = "bn_Gb", status = "verified", basis = "媒体", src = ["CAP-UBS-HBM"], as_of = "2026-05-13", note = "UBS：三星 2027 年 HBM 出货，从 20.3 上调" }
+hbm_2027_ubs_skhynix_bngb = { value = 23.1, unit = "bn_Gb", status = "verified", basis = "媒体", src = ["CAP-UBS-HBM"], as_of = "2026-05-13", note = "UBS：海力士 2027 年 HBM 出货，从 24.7 下调" }
+hbm_2027_ubs_two_share = { value = 0.80, unit = "ratio", status = "verified", basis = "媒体", src = ["CAP-UBS-HBM"], as_of = "2026-05-13", note = "UBS：三星、海力士各约 40%，美光约 20%" }
+hbm_2027_ubs_bngb = { value = 57.625, unit = "bn_Gb", status = "derived", basis = "推算", src = ["CAP-UBS-HBM"], as_of = "2026-05-13", formula = "(三星 23.0 + 海力士 23.1) ÷ 两家合计份额 0.80；比韩亚证券 11 月的 39.2 高 47%，两家机构差距很大" }
+cowos_tsmc_2027_goldman_kw = { value = 2730, unit = "k_wafers", status = "verified", basis = "媒体", src = ["V8-S1"], as_of = "2026-10-27", note = "高盛：台积电 2027 年 CoWoS 全年 273 万片（2026 年 127.5 万片），全年口径" }
+cowos_tsmc_kpm_2026_ctee = { value = 130, unit = "k_wafers_per_month", status = "verified", basis = "媒体", src = ["V8-S1"], as_of = "2026-10-27", note = "商业时报转述分析师：2026 年月产能超过 13 万片；没说是年底还是平均（高盛 2026 年全年折合每月约 10.6 万片）" }
+abf_gap_2027_ms = { value = 0.093, unit = "ratio", status = "unverified", basis = "摘要", src = ["CAP-KI-ABF"], as_of = "2026-10-14", note = "摩根士丹利 ABF 载板 2027 年短缺 9.3%（原 6.2%），二手转述且转述方标未核实；没说按需求还是按供给算，也没说只算 AI 载板" }
+abf_gap_2027_cluster_high = { value = 0.14, unit = "ratio", status = "unverified", basis = "摘要", src = ["CAP-VLSI-ABF"], as_of = "2026-12-01", note = "VLSI Korea：各机构 2027 年缺口集中在 9%–14%，取上沿；页面日期未核对" }
+abf_gap_2027_counterpoint = { value = 0.20, unit = "ratio", status = "unverified", basis = "摘要", src = ["CAP-CP-TGLASS"], as_of = "2026-12-01", note = "Counterpoint 报告摘要：T-glass 短缺，新产能 2027 年才到位，缺口约 20%；只读到搜索摘要" }
+substrate_2028_vs_2024 = { value = 2.0, unit = "x", status = "unverified", basis = "摘要", src = ["CAP-KI-ABF"], as_of = "2026-10-20", note = "欣兴董事长（TPCA 2026-10-20，二手转述）：2028 年 IC 载板产能是 2024 年的 2.0 倍，CoWoS 6.8 倍，云厂商资本开支 6.3 倍" }
+
 # ---------------------------------------------------------------- 需求：云厂商、英伟达自己报的需求、对华禁令
 [demand]
 googl_capex_2026_low = { value = 195, unit = "USD_bn", status = "verified", basis = "一手", src = ["V8-D1"], as_of = "2026-10-28", note = "Alphabet 2026 年资本开支指引下沿，维持不变；2027 年「显著增加」，第四季度电话会给数字" }

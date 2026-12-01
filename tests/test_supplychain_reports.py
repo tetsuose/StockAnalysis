@@ -26,7 +26,8 @@ def test_amd_report_is_refused():
 
 def test_operating_reports_have_no_stock_price():
     nds, mds = I.load("nvda"), I.load("memory")
-    nv_md = R.render_nvda(nds, TODAY)
+    from stockanalysis.supplychain.linked_report import render_linked
+    nv_md = R.render_nvda(nds, TODAY) + render_linked(nds, today=TODAY)   # [capacity] 只被联动模板读取
     assert "13.93" in nv_md and "633.8" in nv_md and "未核验" in nv_md
     assert "AI 实验室" in nv_md and "OpenAI" in nv_md and "对华" in nv_md     # 需求侧：云厂商、AI 实验室、对华禁令
     for s in ("125.2", "149.30", "8.9886"):
@@ -58,7 +59,8 @@ def test_implied_report_states_assumption():
 def test_every_input_is_used_by_some_report():
     """数据里没有孤立条目：经营输入都出现在经营报告的出处表里，[market] 只被隐含股价报告读取。"""
     nds, mds = I.load("nvda"), I.load("memory")
-    nv_md = R.render_nvda(nds, TODAY)
+    from stockanalysis.supplychain.linked_report import render_linked
+    nv_md = R.render_nvda(nds, TODAY) + render_linked(nds, today=TODAY)   # [capacity] 只被联动模板读取
     mem_md = R.render_mu(mds, TODAY) + R.render_sndk(mds, TODAY)
     for ds, md in ((nds, nv_md), (mds, mem_md)):
         missing = [k for k in ds.inputs if not k.startswith("market.") and f"`{k}`" not in md]
