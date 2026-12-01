@@ -35,6 +35,77 @@ def test_annual_facts_filters_and_takes_latest_filing():
     assert list(got.values()) == [105]
 
 
+def _yearly(tag_vals: dict[int, list[tuple[str, float]]]) -> list[dict]:
+    """{财年: [(提交日期, 值), ...]} → 年度期间的 facts。"""
+    return [fact(f"{y}-12-31", v, f"{y}-01-01", filed=f) for y, xs in tag_vals.items() for f, v in xs]
+
+
+def test_unit_error_in_later_filing_takes_first():
+    # 2020 年先报 100，后来的年报把单位标错写成 1 亿；前后年份都是 100 左右 → 取 100
+    f = facts_of({"Revenues": _yearly({
+        2019: [("2020-02-01", 95)],
+        2020: [("2021-02-01", 100), ("2023-02-01", 100_000_000)],
+        2021: [("2022-02-01", 110)],
+    })})
+    from datetime import date
+    assert _annual_facts(f, "Revenues", instant=False)[date(2020, 12, 31)] == 100
+    st = build_statements(f)
+    assert st.table.at[2020, "revenue"] == 100
+    assert "单位修正" in st.provenance["revenue"][2020]
+    assert "2023-02-01" in st.provenance["revenue"][2020]
+    assert st.provenance["revenue"][2021] == "Revenues"   # 没改的年份照旧
+
+
+def test_normal_restatement_keeps_latest():
+    f = facts_of({"Revenues": _yearly({
+        2019: [("2020-02-01", 95)],
+        2020: [("2021-02-01", 100), ("2022-02-01", 90)],   # 正常重述
+        2021: [("2022-02-01", 110)],
+    })})
+    st = build_statements(f)
+    assert st.table.at[2020, "revenue"] == 90
+    assert st.provenance["revenue"][2020] == "Revenues"
+
+
+def test_unit_error_in_first_filing_keeps_corrected_value():
+    # 反方向：第一次的年报漏了"千"，写成 100；后来改对成 100,000；前后年份都是 10 万左右
+    f = facts_of({"Revenues": _yearly({
+        2019: [("2020-02-01", 95_000)],
+        2020: [("2021-02-01", 100), ("2022-02-01", 100_000)],
+        2021: [("2022-02-01", 110_000)],
+    })})
+    latest = build_statements(f)
+    assert latest.table.at[2020, "revenue"] == 100_000
+    assert latest.provenance["revenue"][2020] == "Revenues"
+    first = build_statements(f, vintage="first")   # 首次披露口径也不用单位标错的值
+    assert first.table.at[2020, "revenue"] == 100_000
+    assert "单位修正" in first.provenance["revenue"][2020]
+
+
+def test_unit_gap_without_reference_years_is_left_alone():
+    # 只有这一年，判断不了哪次标错 → 不改，仍取最晚提交
+    f = facts_of({"Revenues": _yearly({2020: [("2021-02-01", 100), ("2023-02-01", 100_000_000)]})})
+    assert build_statements(f).table.at[2020, "revenue"] == 100_000_000
+
+
+def test_ratio_not_power_of_ten_is_not_unit_error():
+    # 借壳上市后整段历史换成经营公司的数：差 886 倍但不是 10 的整数次幂 → 照常取最晚
+    f = facts_of({"Revenues": _yearly({
+        2019: [("2020-02-01", 120)],
+        2020: [("2021-02-01", 100), ("2022-02-01", 88_600)],
+        2021: [("2022-02-01", 110)],
+    })})
+    assert build_statements(f).table.at[2020, "revenue"] == 88_600
+
+
+def test_same_day_filings_keep_first_listed_value():
+    # 同一天提交的两条（例如 10-K 和 10-K/A 同日），最晚口径取先出现的那条，和原规则一致
+    f = facts_of({"Revenues": [fact("2020-12-31", 100, "2020-01-01", filed="2021-02-01"),
+                               fact("2020-12-31", 105, "2020-01-01", filed="2022-02-01"),
+                               fact("2020-12-31", 107, "2020-01-01", filed="2022-02-01")]})
+    assert list(_annual_facts(f, "Revenues", instant=False).values()) == [105]
+
+
 def test_fiscal_year_label_follows_compustat():
     from datetime import date
     assert _fiscal_year(date(2026, 1, 31)) == 2025

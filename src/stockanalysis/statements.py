@@ -6,12 +6,17 @@
 - 期间类科目（利润表、现金流量表）只取长度约一年的期间（340–390 天）。
 - 时点类科目（资产负债表）只取落在财年末日期上的值。
 - 同一期间有多次披露时，取最晚提交的值（即重述后的口径）。
+- 单位标错：同一期末第一次和最晚提交的值正好差 10 的整数次幂（≥100 倍，误差 1% 内）时，
+  其中一次提交把单位标错了。哪一次标错，看同一标签前后两年的数量级，取量级一致的那一组，
+  并在 provenance 里写明。见 _annual_series。
 - 每个标准科目按优先级尝试多组 XBRL 标签；每年分别选第一组有数据的。
   一组里有多个标签时相加；标签前加 "-" 表示减去。
 """
 
 from __future__ import annotations
 
+import math
+import statistics
 from dataclasses import dataclass, field
 from datetime import date
 
@@ -273,14 +278,38 @@ def _fiscal_year(end: date) -> int:
     return end.year - 1 if end.month <= 5 else end.year
 
 
-def _annual_facts(facts: dict, tag: str, instant: bool, basis: Basis = US_BASIS,
-                  vintage: str = "latest") -> dict[date, float]:
-    """返回 {期末日期: 值}。同一期末被多次提交时：
-    vintage="latest" 取最晚提交的（含之后年报里的重述）；"first" 取第一次提交的（当时实际能看到的数）。"""
+UNIT_MIN_POWER = 2       # 相差 10^2 = 100 倍以上才算单位问题
+UNIT_TOLERANCE = 0.01    # 比值和 10^k 的相对误差上限（容纳四舍五入和小幅重述）
+NEIGHBOR_DAYS = 800      # 参照期：前后约两年
+
+
+def _unit_gap(a: float, b: float) -> int:
+    """a 正好是 b 的 10^k 倍（|k| ≥ 2，同号，误差 1% 内）时返回 k，否则返回 0。"""
+    if a == 0 or b == 0 or (a > 0) != (b > 0):
+        return 0
+    r = a / b
+    k = round(math.log10(r))
+    return k if abs(k) >= UNIT_MIN_POWER and abs(r / 10 ** k - 1) < UNIT_TOLERANCE else 0
+
+
+def _annual_series(facts: dict, tag: str, instant: bool, basis: Basis = US_BASIS,
+                   vintage: str = "latest") -> tuple[dict[date, float], dict[date, str]]:
+    """返回 ({期末日期: 值}, {期末日期: 单位修正说明})。
+
+    同一期末被多次提交时：vintage="latest" 取最晚提交的（含之后年报里的重述）；
+    "first" 取第一次提交的（当时实际能看到的数）。
+
+    单位标错：第一次和最晚提交的值正好差 10^k 倍（|k| ≥ 2）时，说明其中一次提交把单位标错了
+    （例如把以千元为单位的数当成元，或反过来）。按数据看，两个方向都常见：后来的年报标错
+    （CIK 1036044 2021 年净利润 1.62e6 → 1.62e12），第一次的年报标错、后来改对的更多
+    （常见是小了 1000 倍）。所以不能固定取某一次，而是和同一标签前后两年所有提交值的中位数
+    比数量级：一组离中位数比另一组近至少 10 倍，就用这一组（组内仍按 vintage 取最晚或第一次）；
+    分不出来，或没有前后年份可比，就不改。
+    """
     node = facts.get("facts", {}).get(basis.taxonomy, {}).get(tag)
     if not node or basis.unit not in node.get("units", {}):
-        return {}
-    best: dict[date, tuple[str, float]] = {}
+        return {}, {}
+    by_end: dict[date, list[tuple[str, float]]] = {}
     for x in node["units"][basis.unit]:
         if x.get("form") not in basis.forms:
             continue
@@ -293,10 +322,42 @@ def _annual_facts(facts: dict, tag: str, instant: bool, basis: Basis = US_BASIS,
                 continue
         elif "start" in x:
             continue
-        filed = x.get("filed", "")
-        if end not in best or (filed > best[end][0] if vintage == "latest" else filed < best[end][0]):
-            best[end] = (filed, float(x["val"]))
-    return {k: v for k, (_, v) in best.items()}
+        by_end.setdefault(end, []).append((x.get("filed", ""), float(x["val"])))
+
+    def latest_of(xs: list[tuple[str, float]]) -> tuple[str, float]:
+        return next(fv for fv in xs if fv[0] == xs[-1][0])   # 同一天提交的多条，取先出现的
+
+    values: dict[date, float] = {}
+    notes: dict[date, str] = {}
+    for end, xs in by_end.items():
+        xs.sort(key=lambda fv: fv[0])   # 按提交日期；同一天的保持原顺序
+        first, latest = xs[0], latest_of(xs)
+        pick = latest if vintage == "latest" else first
+        k = _unit_gap(latest[1], first[1])
+        if k:
+            ref = [abs(v) for e, ys in by_end.items()
+                   if e != end and abs((e - end).days) <= NEIGHBOR_DAYS for _, v in ys if v != 0]
+            if ref:
+                mid = statistics.median(ref)
+                d_first = abs(math.log10(abs(first[1]) / mid))
+                d_latest = abs(math.log10(abs(latest[1]) / mid))
+                good = first if d_first + 1 <= d_latest else latest if d_latest + 1 <= d_first else None
+                if good is not None:
+                    group = [fv for fv in xs if fv[1] != 0 and 0.1 < fv[1] / good[1] < 10]
+                    chosen = latest_of(group) if vintage == "latest" else group[0]
+                    if chosen is not pick:
+                        power = round(math.log10(abs(pick[1] / chosen[1])))
+                        notes[end] = (f"单位修正：{pick[0]} 提交的 {pick[1]:.6g} 是同期其他提交的 "
+                                      f"10^{power} 倍，和前后两年量级不符，改用 {chosen[0]} 提交的 {chosen[1]:.6g}")
+                        pick = chosen
+        values[end] = pick[1]
+    return values, notes
+
+
+def _annual_facts(facts: dict, tag: str, instant: bool, basis: Basis = US_BASIS,
+                  vintage: str = "latest") -> dict[date, float]:
+    """返回 {期末日期: 值}，规则见 _annual_series。"""
+    return _annual_series(facts, tag, instant, basis, vintage)[0]
 
 
 def _first_filed(facts: dict, fy_ends: dict[int, date], concepts=CONCEPTS,
@@ -334,12 +395,17 @@ def _fiscal_year_ends(facts: dict, concepts=CONCEPTS, basis: Basis = US_BASIS) -
     return dict(sorted(ends.items()))
 
 
-def _match_date(values: dict[date, float], fy_end: date) -> float | None:
-    """取离财年末最近、且相差不超过 7 天的值（52/53 周财年日期会差几天）。"""
+def _match_key(values: dict[date, float], fy_end: date) -> date | None:
+    """离财年末最近、且相差不超过 7 天的期末日期（52/53 周财年日期会差几天）。"""
     if fy_end in values:
-        return values[fy_end]
-    near = [(abs((d - fy_end).days), v) for d, v in values.items() if abs((d - fy_end).days) <= 7]
+        return fy_end
+    near = [(abs((d - fy_end).days), d) for d in values if abs((d - fy_end).days) <= 7]
     return min(near)[1] if near else None
+
+
+def _match_date(values: dict[date, float], fy_end: date) -> float | None:
+    key = _match_key(values, fy_end)
+    return None if key is None else values[key]
 
 
 def build_statements(facts: dict, basis: Basis | None = None, vintage: str = "latest") -> Statements:
@@ -349,38 +415,42 @@ def build_statements(facts: dict, basis: Basis | None = None, vintage: str = "la
     fy_ends = _fiscal_year_ends(facts, concepts, basis)
     rows: dict[int, dict[str, float]] = {fy: {} for fy in fy_ends}
     provenance: dict[str, dict[int, str]] = {}
-    cache: dict[tuple[str, bool], dict[date, float]] = {}
+    cache: dict[tuple[str, bool], tuple[dict[date, float], dict[date, str]]] = {}
 
-    def series(tag: str, instant: bool) -> dict[date, float]:
+    def series(tag: str, instant: bool) -> tuple[dict[date, float], dict[date, str]]:
         key = (tag, instant)
         if key not in cache:
-            cache[key] = _annual_facts(facts, tag, instant, basis, vintage)
+            cache[key] = _annual_series(facts, tag, instant, basis, vintage)
         return cache[key]
 
-    def lookup(tag: str, instant: bool, fy_end: date) -> float | None:
-        return _match_date(series(tag, instant), fy_end)
+    def lookup(tag: str, instant: bool, fy_end: date) -> tuple[float | None, str | None]:
+        values, notes = series(tag, instant)
+        key = _match_key(values, fy_end)
+        return (None, None) if key is None else (values[key], notes.get(key))
 
-    def value_of(alt: Alt, instant: bool, fy_end: date) -> float | None:
-        if lookup(alt[0].lstrip("-"), instant, fy_end) is None:
+    def value_of(alt: Alt, instant: bool, fy_end: date) -> tuple[float, list[str]] | None:
+        if lookup(alt[0].lstrip("-"), instant, fy_end)[0] is None:
             return None
-        total = 0.0
+        total, notes = 0.0, []
         for tag in alt:
-            v = lookup(tag.lstrip("-"), instant, fy_end)
+            v, note = lookup(tag.lstrip("-"), instant, fy_end)
             if v is not None:
                 total += -v if tag.startswith("-") else v
-        return total
+            if note:
+                notes.append(f"{tag.lstrip('-')} {note}")
+        return total, notes
 
     for item, (instant, alts) in concepts.items():
         for fy, fy_end in fy_ends.items():
-            found = [(alt, v) for alt in alts if (v := value_of(alt, instant, fy_end)) is not None]
+            found = [(alt, r) for alt in alts if (r := value_of(alt, instant, fy_end)) is not None]
             if not found:
                 continue
             if item in PICK_LARGEST:
-                alt, v = max(found, key=lambda av: abs(av[1]))
+                alt, (v, notes) = max(found, key=lambda ar: abs(ar[1][0]))
             else:
-                alt, v = found[0]
+                alt, (v, notes) = found[0]
             rows[fy][item] = v
-            provenance.setdefault(item, {})[fy] = "+".join(alt)
+            provenance.setdefault(item, {})[fy] = "+".join(alt) + "".join(f"（{n}）" for n in notes)
 
     table = pd.DataFrame.from_dict(rows, orient="index").reindex(columns=list(CONCEPTS))
     table.index.name = "fiscal_year"
