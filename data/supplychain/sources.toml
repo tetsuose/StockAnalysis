@@ -136,3 +136,10 @@ ASM-025 = { title = "模型假设：美光非 HBM 成本每季 +7%、HBM 成本�
 ASM-026 = { title = "模型假设：闪迪位元每季 +4%、NBM 价格传导 25%、每 GB 成本持平、营业费用每季 +3%", date = "2026-11-25", url = "", basis = "假设", record = "wafer-model-v4/data/datapoints.csv ASM-026" }
 ASM-027 = { title = "模型假设：闪迪股数按 1.51 亿 × 8 持平", date = "2026-11-25", url = "", basis = "假设", record = "wafer-model-v4/data/datapoints.csv ASM-027" }
 ASM-029 = { title = "模型假设：存储悲观、乐观情形的价格路径和合约传导率", date = "2026-11-25", url = "", basis = "假设", record = "wafer-model-v4/data/datapoints.csv ASM-029" }
+
+# ---------------------------------------------------------------- 公开产能（2026-12-01 本仓库读原页面核对）
+CAP-HANA-HBM = { title = "VLSI Korea 转述韩亚证券 2026-11-13 报告：2027 年 HBM 出货 392 亿 Gb（海力士 47%、三星 41%、美光 12%），需求约 440 亿 Gb", date = "2026-11-14", url = "https://www.vlsi.kr/en/daily-silicon-2026-11-14-en/", basis = "二手", record = "本仓库 2026-12-01 读原页面核对" }
+CAP-UBS-HBM = { title = "Investing.com 转述 UBS：2027 年三星 HBM 230 亿 Gb、海力士 231 亿 Gb，两家各约 40%，美光约 20%", date = "2026-05-13", url = "https://www.investing.com/news/stock-market-news/ubs-says-samsung-to-reach-market-share-parity-for-hbm-with-sk-hynix-by-2027-4684487", basis = "媒体", record = "本仓库 2026-12-01 读原页面核对" }
+CAP-KI-ABF = { title = "Korea Invest Insights（2026-11-02，标 secondary·unverified）：摩根士丹利 10-14 把 ABF 载板短缺上调到 2027 年 9.3%、2028 年 13.7%；欣兴董事长：2028 年 IC 载板产能是 2024 年的 2.0 倍", date = "2026-11-02", url = "https://koreainvestinsights.substack.com/p/the-202728-ai-bottleneck-is-abf-substrates", basis = "摘要", record = "本仓库 2026-12-01 读原页面核对；摩根士丹利原报告未读" }
+CAP-VLSI-ABF = { title = "VLSI Korea：ABF 载板解析，各机构 2027 年短缺 9%–14%、2028 年 14%–19%", date = "页面日期未核对（2026-12-01 查阅）", url = "https://www.vlsi.kr/en/abf-substrate-deep-anatomy-en/", basis = "摘要", record = "本仓库 2026-12-01 搜索摘要，未逐句核对" }
+CAP-CP-TGLASS = { title = "Counterpoint：从 T-glass 危机到产能侵蚀，多年的载板短缺（缺口约 20%）", date = "页面日期未核对（2026-12-01 查阅）", url = "https://counterpointresearch.com/de/reports/From-T-Glass-Crisis-Capacity-Erosion-The-Multi-Year-Substrate-Shortage", basis = "摘要", record = "本仓库 2026-12-01 搜索摘要，报告正文未读" }

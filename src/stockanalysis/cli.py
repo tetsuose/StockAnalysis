@@ -104,9 +104,9 @@ def template(args) -> Path:
     _check_supplychain_data()
     ds = load("nvda")
     L = Linked(ds)
-    a = L.defaults()
-    over = {k: getattr(args, k) for k in ("demand_growth", "rubin_rev_share", "priority", "rubin_ratio", "price_up")
-            if getattr(args, k) is not None}
+    a = L.defaults(args.supply_basis)
+    over = {k: getattr(args, k) for k in ("demand_growth", "rubin_rev_share", "priority", "rubin_ratio", "price_up",
+                                          "abf_gap") if getattr(args, k) is not None}
     for k, attr in (("allocation", "allocation"), ("mix", "mix_rule"), ("cost", "cost_case")):
         if getattr(args, k):
             over[attr] = getattr(args, k)
@@ -148,9 +148,12 @@ def main() -> None:
     t.add_argument("--rubin-ratio", type=float, help="Rubin 每颗收入 ÷ B300，默认 2.0")
     t.add_argument("--price-up", type=float, help="2027 年涨价，默认 0.15")
     t.add_argument("--cost", choices=("low", "center", "stress"), help="成本档，默认 center")
-    t.add_argument("--substrate-supply", type=float, help="2027 年全行业载板供给（百万 B300 当量），默认 12.658")
-    t.add_argument("--hbm-supply", type=float, help="2027 年全行业 HBM 供给（十亿 Gb），默认 35.2")
-    t.add_argument("--cowos-supply", type=float, help="2027 年全行业 CoWoS 供给（千片），默认 1596")
+    t.add_argument("--supply-basis", choices=("public", "v41"), default="public",
+                   help="供给口径：public = 公开产能（默认），v41 = 结构化模型 v4.1")
+    t.add_argument("--abf-gap", type=float, help="公开口径的 2027 年载板短缺比例，默认 0.093（摩根士丹利，二手）")
+    t.add_argument("--substrate-supply", type=float, help="直接指定 2027 年全行业载板供给（百万 B300 当量）")
+    t.add_argument("--hbm-supply", type=float, help="直接指定 2027 年全行业 HBM 供给（十亿 Gb）")
+    t.add_argument("--cowos-supply", type=float, help="直接指定 2027 年全行业 CoWoS 供给（千片）")
     t.add_argument("--out", type=Path, default=SUPPLYCHAIN_REPORTS)
     ip = sub.add_parser("implied-price", help="不变倍数下的隐含股价（派生输出，单独报告）")
     ip.add_argument("tickers", nargs="*", default=list(REPORTABLE))

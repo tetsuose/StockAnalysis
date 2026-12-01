@@ -8,7 +8,11 @@
    算力需求金额 = (2027 财年收入 × (1 + g) − 不受载板限制的收入) × 算力占比；
    需求颗数 = 金额 ÷ 重建单价（v4.1，Rubin 约为 B300 的 2.44 倍）。g = 75% 时就是公司计划的颗数。
    这是颗数口径：Rubin 实际单价低于 2.44 倍时，同样的颗数收入更少，实际增长低于 g。
-2. 供给（数据）：每个环节 2027 年的全行业供给，以及其他买家的需求（= v4.1 全行业计划需求 − 英伟达计划需求，固定）。
+2. 供给（数据，两种口径）：每个环节 2027 年的全行业供给，以及其他买家的需求（= v4.1 全行业计划需求 − 英伟达计划需求，固定）。
+   - "public"（默认）：公开产能。HBM = 韩亚证券 2027 年出货 392 亿 Gb；CoWoS = (高盛台积电全年 273 万片 + 封测厂
+     5.5 万片/月 × 12) × 有效系数 0.70；载板没有公开的绝对量，用"全行业计划需求 × (1 − 公开的短缺比例)"，
+     短缺比例默认取摩根士丹利 9.3%（二手、未核实）。
+   - "v41"：结构化模型 v4.1 的供给（和原情景一致）。
 3. 分配（主观，两种规则）：
    - "fixed_share"（默认）：英伟达分到每个环节供给的固定份额 = 计划需求占全行业计划需求的比例 × 优先系数。
      对应长约锁定产能：英伟达多要也拿不到更多，除非供给增加。
@@ -35,6 +39,7 @@ from .nvidia import Nvidia
 
 MIX_RULES = ("rubin_first", "proportional")
 ALLOCATIONS = ("fixed_share", "proportional")
+SUPPLY_BASES = ("public", "v41")
 
 
 @dataclass(frozen=True)
@@ -60,11 +65,15 @@ class Assumptions:
     price_up: float
     cost_case: str
     allocation: str = "fixed_share"
+    supply_basis: str = "public"
+    abf_gap: float | None = None      # 公开口径的载板短缺比例；None = 数据里的摩根士丹利 9.3%
     supply_override: dict[str, float] = field(default_factory=dict)   # 环节 key → 全行业供给
 
     def __post_init__(self):
         if self.mix_rule not in MIX_RULES:
             raise ValueError(f"mix_rule 只能是 {MIX_RULES}")
+        if self.supply_basis not in SUPPLY_BASES:
+            raise ValueError(f"supply_basis 只能是 {SUPPLY_BASES}")
         if self.allocation not in ALLOCATIONS:
             raise ValueError(f"allocation 只能是 {ALLOCATIONS}")
         if self.cost_case not in ("low", "center", "stress"):
@@ -142,15 +151,44 @@ class Linked:
                       ("supply.cowos_supply_2027_kw", "supply.cowos_demand_plan_kw")),
         ]
 
+    def public_supply(self, abf_gap: float | None = None) -> dict[str, float]:
+        """公开产能口径的 2027 年全行业供给。"""
+        d = self.ds
+        gap = d["capacity.abf_gap_2027_ms"] if abf_gap is None else abf_gap
+        return {
+            "substrate": d["supply.substrate_demand_plan_2027"] * (1 - gap),
+            "hbm": d["capacity.hbm_2027_hana_bngb"],
+            "cowos": (d["capacity.cowos_tsmc_2027_goldman_kw"] + d["supply.cowos_osat_kpm"] * 12)
+                     * d["supply.cowos_eff_factor"],
+        }
+
+    def public_alternatives(self) -> list[tuple[str, str, float, str]]:
+        """公开口径里的其他估计：(环节 key, 说明, 全行业供给, 来源键)。用于敏感性，不进默认值。"""
+        d = self.ds
+        dem = d["supply.substrate_demand_plan_2027"]
+        osat, eff = d["supply.cowos_osat_kpm"] * 12, d["supply.cowos_eff_factor"]
+        ctee_avg = (d["capacity.cowos_tsmc_kpm_2026_ctee"] + d["supply.cowos_tsmc_kpm_ctee"]) / 2 * 12
+        return [
+            ("substrate", "载板短缺 14%（各机构区间上沿）", dem * (1 - d["capacity.abf_gap_2027_cluster_high"]),
+             "capacity.abf_gap_2027_cluster_high"),
+            ("substrate", "载板短缺 20%（Counterpoint）", dem * (1 - d["capacity.abf_gap_2027_counterpoint"]),
+             "capacity.abf_gap_2027_counterpoint"),
+            ("hbm", "HBM 576 亿 Gb（UBS 5 月推算）", d["capacity.hbm_2027_ubs_bngb"], "capacity.hbm_2027_ubs_bngb"),
+            ("cowos", "CoWoS：台积电每月 13 万片（2026）到 20 万片（2027）取平均（商业时报）", (ctee_avg + osat) * eff,
+             "capacity.cowos_tsmc_kpm_2026_ctee"),
+        ]
+
     def components(self, a: Assumptions) -> list[Component]:
-        return [replace(c, supply=a.supply_override.get(c.key, c.supply)) for c in self._components_raw()]
+        base = self.public_supply(a.abf_gap) if a.supply_basis == "public" else {}
+        return [replace(c, supply=a.supply_override.get(c.key, base.get(c.key, c.supply)))
+                for c in self._components_raw()]
 
     def wafer_ratios(self) -> dict[str, float]:
         """先进制程晶圆只有供需比（v4.1），没有绝对量；作为不随需求变化的满足率。"""
         return {"先进制程晶圆（N3）": self.ds["supply.ratio_wafer_n3"],
                 "先进制程晶圆（N4）": self.ds["supply.ratio_wafer_n4"]}
 
-    def defaults(self) -> Assumptions:
+    def defaults(self, supply_basis: str = "public") -> Assumptions:
         m, d = self.m, self.ds
         rub = m.plan_rubin * m.asp_rubin
         share = rub / (rub + m.plan_b300 * m.asp_b300)
@@ -159,7 +197,8 @@ class Linked:
         nvda_fill = m.s_nv / self.plan_need["substrate"]
         return Assumptions(demand_growth=m.plan_growth - 1, rubin_rev_share=share,
                            priority=nvda_fill / industry_fill, mix_rule="rubin_first",
-                           rubin_ratio=m.rubin_ratio, price_up=m.price_up, cost_case="center")
+                           rubin_ratio=m.rubin_ratio, price_up=m.price_up, cost_case="center",
+                           supply_basis=supply_basis)
 
     # ------------------------------------------------------------ 演算
     def demand_revenue(self, a: Assumptions) -> float:
