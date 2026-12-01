@@ -257,6 +257,8 @@ class Statements:
     fiscal_year_end: dict[int, date]
     provenance: dict[str, dict[int, str]] = field(default_factory=dict)
     basis: Basis = US_BASIS
+    # 每个财年的年度数字第一次出现在年报里的提交日期（即这一年年报的提交日），用于按披露时间截断
+    filed: dict[int, date] = field(default_factory=dict)
 
     @property
     def currency(self) -> str:
@@ -271,8 +273,10 @@ def _fiscal_year(end: date) -> int:
     return end.year - 1 if end.month <= 5 else end.year
 
 
-def _annual_facts(facts: dict, tag: str, instant: bool, basis: Basis = US_BASIS) -> dict[date, float]:
-    """返回 {期末日期: 值}，同一期末取最晚提交的。"""
+def _annual_facts(facts: dict, tag: str, instant: bool, basis: Basis = US_BASIS,
+                  vintage: str = "latest") -> dict[date, float]:
+    """返回 {期末日期: 值}。同一期末被多次提交时：
+    vintage="latest" 取最晚提交的（含之后年报里的重述）；"first" 取第一次提交的（当时实际能看到的数）。"""
     node = facts.get("facts", {}).get(basis.taxonomy, {}).get(tag)
     if not node or basis.unit not in node.get("units", {}):
         return {}
@@ -290,9 +294,32 @@ def _annual_facts(facts: dict, tag: str, instant: bool, basis: Basis = US_BASIS)
         elif "start" in x:
             continue
         filed = x.get("filed", "")
-        if end not in best or filed > best[end][0]:
+        if end not in best or (filed > best[end][0] if vintage == "latest" else filed < best[end][0]):
             best[end] = (filed, float(x["val"]))
     return {k: v for k, (_, v) in best.items()}
+
+
+def _first_filed(facts: dict, fy_ends: dict[int, date], concepts=CONCEPTS,
+                 basis: Basis = US_BASIS) -> dict[int, date]:
+    """每个财年的年度收入、净利润、经营现金流第一次被提交的日期。"""
+    out: dict[int, date] = {}
+    for item in ("revenue", "net_income", "cfo"):
+        for alt in concepts[item][1]:
+            node = facts.get("facts", {}).get(basis.taxonomy, {}).get(alt[0].lstrip("-"))
+            if not node or basis.unit not in node.get("units", {}):
+                continue
+            for x in node["units"][basis.unit]:
+                if x.get("form") not in basis.forms or "start" not in x or not x.get("filed"):
+                    continue
+                end = date.fromisoformat(x["end"])
+                if not MIN_DAYS <= (end - date.fromisoformat(x["start"])).days <= MAX_DAYS:
+                    continue
+                for fy, fy_end in fy_ends.items():
+                    if abs((end - fy_end).days) <= 7:
+                        d = date.fromisoformat(x["filed"])
+                        if fy not in out or d < out[fy]:
+                            out[fy] = d
+    return out
 
 
 def _fiscal_year_ends(facts: dict, concepts=CONCEPTS, basis: Basis = US_BASIS) -> dict[int, date]:
@@ -315,7 +342,8 @@ def _match_date(values: dict[date, float], fy_end: date) -> float | None:
     return min(near)[1] if near else None
 
 
-def build_statements(facts: dict, basis: Basis | None = None) -> Statements:
+def build_statements(facts: dict, basis: Basis | None = None, vintage: str = "latest") -> Statements:
+    """vintage="latest"：每个数取最晚提交的口径（默认，含重述）；"first"：取第一次披露的口径。"""
     basis = basis or detect_basis(facts)
     concepts = IFRS_CONCEPTS if basis.taxonomy == "ifrs-full" else CONCEPTS
     fy_ends = _fiscal_year_ends(facts, concepts, basis)
@@ -326,7 +354,7 @@ def build_statements(facts: dict, basis: Basis | None = None) -> Statements:
     def series(tag: str, instant: bool) -> dict[date, float]:
         key = (tag, instant)
         if key not in cache:
-            cache[key] = _annual_facts(facts, tag, instant, basis)
+            cache[key] = _annual_facts(facts, tag, instant, basis, vintage)
         return cache[key]
 
     def lookup(tag: str, instant: bool, fy_end: date) -> float | None:
@@ -364,6 +392,7 @@ def build_statements(facts: dict, basis: Basis | None = None) -> Statements:
         fiscal_year_end=fy_ends,
         provenance=provenance,
         basis=basis,
+        filed=_first_filed(facts, fy_ends, concepts, basis),
     )
 
 

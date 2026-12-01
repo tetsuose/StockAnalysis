@@ -6,6 +6,9 @@
 
 输出：data/processed/panel.parquet，一行是一家公司的一个财年。
 包含已退市公司，所以没有幸存者偏差。
+- panel.parquet：每个数取最晚提交的口径（含之后年报里的重述）。
+- panel_first.parquet：每个数取第一次披露的口径，即当时实际能看到的数。
+两者都有 filed 列：这一财年年报的提交日期，回测按它截断"当时已经公布"的数据。
 """
 
 from __future__ import annotations
@@ -25,6 +28,7 @@ ROOT = Path(__file__).resolve().parents[2]
 BULK = ROOT / "data" / "raw" / "sec" / "bulk"
 PROCESSED = ROOT / "data" / "processed"
 PANEL = PROCESSED / "panel.parquet"
+PANEL_FIRST = PROCESSED / "panel_first.parquet"
 COMPANIES = PROCESSED / "companies.parquet"
 
 _MAIN_FILE = re.compile(r"^CIK(\d{10})\.json$")
@@ -70,44 +74,58 @@ def extract_companies(submissions_zip: Path = BULK / "submissions.zip") -> pd.Da
     return df
 
 
-def _process_chunk(args: tuple[str, list[str]]) -> pd.DataFrame | None:
+def _company_frame(facts: dict, cik: int, vintage: str) -> pd.DataFrame | None:
+    st = build_statements(facts, US_BASIS, vintage)  # 面板只收美元 10-K，和单位一致
+    t = st.table
+    if t.empty or t["revenue"].notna().sum() == 0:
+        return None
+    m = compute_metrics(t).drop(columns=["revenue"])
+    df = t.join(m)
+    df["cik"] = cik
+    df["fiscal_year_end"] = pd.to_datetime([st.fiscal_year_end.get(int(y)) for y in df.index])
+    df["filed"] = pd.to_datetime([st.filed.get(int(y)) for y in df.index])
+    return df.reset_index()
+
+
+def _process_chunk(args: tuple[str, list[str]]) -> tuple[pd.DataFrame | None, pd.DataFrame | None]:
     zip_path, names = args
-    frames = []
+    latest, first = [], []
     with zipfile.ZipFile(zip_path) as z:
         for name in names:
             try:
                 facts = json.loads(z.read(name))
                 if "us-gaap" not in facts.get("facts", {}):
                     continue
-                st = build_statements(facts, US_BASIS)  # 面板只收美元 10-K，和单位一致
-                t = st.table
-                if t.empty or t["revenue"].notna().sum() == 0:
+                cik = int(_MAIN_FILE.match(name).group(1))
+                a = _company_frame(facts, cik, "latest")
+                if a is None:
                     continue
-                m = compute_metrics(t).drop(columns=["revenue"])
-                df = t.join(m)
-                df["cik"] = int(_MAIN_FILE.match(name).group(1))
-                df["fiscal_year_end"] = pd.to_datetime(
-                    [st.fiscal_year_end.get(int(y)) for y in df.index])
-                frames.append(df.reset_index())
+                latest.append(a)
+                b = _company_frame(facts, cik, "first")
+                if b is not None:
+                    first.append(b)
             except Exception:  # 个别公司数据格式异常，跳过，不影响整体
                 continue
-    return pd.concat(frames, ignore_index=True) if frames else None
+    cat = lambda fs: pd.concat(fs, ignore_index=True) if fs else None  # noqa: E731
+    return cat(latest), cat(first)
 
 
 def build_panel(facts_zip: Path = BULK / "companyfacts.zip", workers: int = 6,
-                chunk: int = 200) -> pd.DataFrame:
+                chunk: int = 200) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """返回 (最晚口径面板, 首次披露口径面板)。"""
     with zipfile.ZipFile(facts_zip) as z:
         names = [n for n in z.namelist() if _MAIN_FILE.match(n)]
     jobs = [(str(facts_zip), names[i:i + chunk]) for i in range(0, len(names), chunk)]
-    parts = []
+    latest, first = [], []
     with ProcessPoolExecutor(max_workers=workers) as ex:
-        for i, part in enumerate(ex.map(_process_chunk, jobs), 1):
-            if part is not None:
-                parts.append(part)
+        for i, (a, b) in enumerate(ex.map(_process_chunk, jobs), 1):
+            if a is not None:
+                latest.append(a)
+            if b is not None:
+                first.append(b)
             if i % 10 == 0 or i == len(jobs):
                 print(f"  {i}/{len(jobs)} 批完成", flush=True)
-    panel = pd.concat(parts, ignore_index=True)
-    return panel
+    return pd.concat(latest, ignore_index=True), pd.concat(first, ignore_index=True)
 
 
 def build_all(workers: int = 6, delete_submissions_zip: bool = True) -> None:
@@ -121,12 +139,14 @@ def build_all(workers: int = 6, delete_submissions_zip: bool = True) -> None:
     if not COMPANIES.exists():
         raise FileNotFoundError(f"缺少 {COMPANIES}，请先下载 submissions.zip")
     print("构建全市场面板 …", flush=True)
-    panel = build_panel(workers=workers)
-    companies = pd.read_parquet(COMPANIES)
-    panel = panel.merge(companies[["cik", "name", "sic", "tickers"]], on="cik", how="left")
-    panel.to_parquet(PANEL, index=False)
-    print(f"完成：{panel['cik'].nunique()} 家公司，{len(panel)} 个公司-年 → {PANEL}")
+    latest, first = build_panel(workers=workers)
+    companies = pd.read_parquet(COMPANIES)[["cik", "name", "sic", "tickers"]]
+    for panel, path in ((latest, PANEL), (first, PANEL_FIRST)):
+        panel = panel.merge(companies, on="cik", how="left")
+        panel.to_parquet(path, index=False)
+        print(f"完成：{panel['cik'].nunique()} 家公司，{len(panel)} 个公司-年 → {path}")
 
 
-def load_panel() -> pd.DataFrame:
-    return pd.read_parquet(PANEL)
+def load_panel(vintage: str = "latest") -> pd.DataFrame:
+    """vintage="latest"：最晚提交的口径（默认）；"first"：第一次披露的口径。"""
+    return pd.read_parquet(PANEL if vintage == "latest" else PANEL_FIRST)

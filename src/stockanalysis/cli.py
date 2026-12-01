@@ -127,10 +127,16 @@ def main() -> None:
         build_all(workers=args.workers, delete_submissions_zip=not args.keep_submissions_zip)
     elif args.cmd == "forecast":
         from . import forecast as fc
-        res = fc.run_oos(fc.build_features(load_panel()))
+        latest = load_panel()
+        res = fc.run_oos(fc.build_features(latest))     # 按披露日期截断（主结果）
+        variants = {"旧做法：按财年筛选": fc.run_oos(fc.build_features(latest, timing="fiscal_year")),
+                    "按披露日期截断": res}
+        from .universe import PANEL_FIRST
+        if PANEL_FIRST.exists():
+            variants["按披露日期截断 + 首次披露口径"] = fc.run_oos(fc.build_features(load_panel("first")))
         REPORTS.mkdir(parents=True, exist_ok=True)
         path = REPORTS / "earnings_forecast.md"
-        path.write_text(render_forecast(res))
+        path.write_text(render_forecast(res, variants=variants))
         print(path)
     elif args.cmd == "chain":
         from . import chain as sc

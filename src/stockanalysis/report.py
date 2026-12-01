@@ -323,7 +323,36 @@ FIVE = {320193: "AAPL", 21344: "KO", 104169: "WMT", 789019: "MSFT", 18230: "CAT"
 SIZE_GROUPS = [("全部公司", 0), ("总资产 ≥ 10 亿美元", 1e9), ("总资产 ≥ 100 亿美元", 1e10)]
 
 
-def render_forecast(res: pd.DataFrame, companies: dict[int, str] = FIVE) -> str:
+def _timing_section(variants: dict[str, pd.DataFrame], models: list[str]) -> list[str]:
+    from . import forecast as fc
+
+    show = [m for m in ("M0", "M3", "M7", "M8") if m in models]
+    out = ["## 五、检验：预测时点和数据口径", "",
+           "旧做法只按财年筛选训练样本。各公司财年截止月份不同，会用到预测日还没公布的数："
+           "例如微软 2025-07-30 交 2025 财年年报时，训练集里已经有苹果 2025 财年（2025-10-30 才公布）的净利润；"
+           "同行收入增长也包括还没交年报的同行。另一个来源是重述：面板默认取最晚提交的口径，"
+           "预测时实际能看到的是第一次披露的数。下面三种做法用同一批公司-年比较。", ""]
+    for label, lo in SIZE_GROUPS:
+        cmp = fc.compare_variants(variants, show, lo)
+        if cmp.empty:
+            continue
+        n = int(cmp["样本数"].iloc[0])
+        out += [f"### {label}（{n} 个公司-年）", "",
+                "| 做法 | 模型 | 平均绝对误差 | 中位绝对误差 | 相对随机游走的平均误差变化 | t 值 | 比随机游走更准的比例 |",
+                "|---|---|---:|---:|---:|---:|---:|"]
+        for _, r in cmp.iterrows():
+            t = "—" if pd.isna(r["t 值（按年）"]) else f"{r['t 值（按年）']:.1f}"
+            win = "—" if r["模型"] == "M0" else f"{r['比随机游走更准的比例'] * 100:.0f}%"
+            out.append(f"| {r['做法']} | {r['模型']} | {r['平均绝对误差'] * 100:.2f}% | {r['中位绝对误差'] * 100:.2f}% | "
+                       f"{r['相对随机游走的误差变化'] * 100:+.2f} 个百分点 | {t} | {win} |")
+        out.append("")
+    out += ["首次披露口径的\"实际值\"是第一次公布的下一年净利润，和另外两种做法的实际值不完全相同，"
+            "所以跨做法主要比较\"相对随机游走的平均误差变化\"。", ""]
+    return out
+
+
+def render_forecast(res: pd.DataFrame, companies: dict[int, str] = FIVE,
+                    variants: dict[str, pd.DataFrame] | None = None) -> str:
     from . import forecast as fc
 
     models = list(fc.MODELS)
@@ -332,8 +361,11 @@ def render_forecast(res: pd.DataFrame, companies: dict[int, str] = FIVE) -> str:
            "- 不用股价。本报告是研究资料，不构成投资建议。", "",
            "## 一、方法", "",
            "- 在第 t 年年报公布后预测 t+1 年净利润。所有变量除以 t 年末总资产，误差也以总资产的百分比计。",
-           f"- 回归模型在全市场（非金融、收入和总资产 ≥ 1000 万美元）用过去最多 {fc.TRAIN_YEARS} 年的数据估计，"
-           "只用预测时已经公布的数据，每年重新估计一次。",
+           f"- 回归模型在全市场（非金融、收入和总资产 ≥ 1000 万美元）用过去最多 {fc.TRAIN_YEARS} 年的数据估计。",
+           "- 只用预测时已经公布的数据：预测日 = 这家公司第 t 年年报的提交日；训练样本只用答案（下一年净利润）"
+           "在预测日所在月份之前已经提交年报的公司-年；同行收入增长只用预测日之前（含当天）已经交年报的同行。"
+           "所以同一年里，不同月份交年报的公司用的是不同的训练集。"
+           + ("" if res.attrs.get("timing") == "disclosure" else "（本次运行没有按披露日期截断，见第五节。）"),
            "- 不在单家公司上拟合：单家公司只有十几年数据，拟合十几个系数会严重过拟合。",
            f"- 预测起点 {int(res['origin'].min())}–{int(res['origin'].max())}，"
            f"即预测 {int(res['origin'].min()) + 1}–{int(res['origin'].max()) + 1} 年。", "",
@@ -402,14 +434,18 @@ def render_forecast(res: pd.DataFrame, companies: dict[int, str] = FIVE) -> str:
         out.append("")
     out += ["误差以 t 年总资产的百分比计。t 值：先求每年的平均误差差值，再对年份做 t 检验"
             "（同一年的公司受同样的宏观冲击，不能当成独立样本）。负值表示比随机游走更准。"
-            "全部公司组的平均误差被极少数总资产很小、亏损巨大的公司主导，看中位数更有意义。", ""]
+            "全部公司组的平均误差被少数数据错误主导：后来的提交把单位标错（例如净利润被放大 100 万倍），面板默认取最晚提交的口径，就取到了错的数；首次披露口径没有这个问题（见第五节）。所以全部公司组看中位数。", ""]
+
+    if variants:
+        out += _timing_section(variants, models)
 
     coefs = res.attrs.get("coefs", {})
     origin = max(int(k.split(":")[0]) for k in coefs) if coefs else None
     if origin:
         names = [m for m in ("M5", "M7", "M8") if f"{origin}:{m}" in coefs]
         allv = list(dict.fromkeys(v for m in names for v in coefs[f"{origin}:{m}"]))
-        out += [f"## 四、回归系数（预测起点 {origin}，用 {origin - fc.TRAIN_YEARS}–{origin - 1} 年数据估计）", "",
+        out += [f"## 四、回归系数（预测起点 {origin}，用 {origin - fc.TRAIN_YEARS} 年以来、"
+                "提交年报最集中的那个月之前已经公布答案的数据估计）", "",
                 "| 变量 | " + " | ".join(names) + " |", "|---|" + "---:|" * len(names)]
         for v in allv:
             out.append(f"| {v} | " + " | ".join(

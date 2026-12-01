@@ -32,7 +32,7 @@ uv run pytest
 UA="StockAnalysis research contact@example.com"
 curl -A "$UA" -o data/raw/sec/bulk/companyfacts.zip https://www.sec.gov/Archives/edgar/daily-index/xbrl/companyfacts.zip
 curl -A "$UA" -o data/raw/sec/bulk/submissions.zip https://www.sec.gov/Archives/edgar/daily-index/bulkdata/submissions.zip
-uv run stockanalysis panel    # 构建面板，提取行业代码后删除 submissions.zip
+uv run stockanalysis panel    # 构建面板（最晚口径 + 首次披露口径，含年报提交日期），提取行业代码后删除 submissions.zip
 uv run stockanalysis market   # → reports/market_benchmark.md
 uv run stockanalysis forecast # 净利润样本外预测检验 → reports/earnings_forecast.md
 ```
@@ -66,7 +66,7 @@ SEC 数据来自 EDGAR 免费接口（产业链报告另用 FRED 的美联储汇
 | `src/stockanalysis/stability.py` | 时间维度：稳定性、持续性、样本外可预测性 |
 | `src/stockanalysis/universe.py` | 用 SEC 批量包构建全市场面板（含已退市公司） |
 | `src/stockanalysis/benchmark.py` | 横截面分布、行业分位、时间维度文献规律复验 |
-| `src/stockanalysis/forecast.py` | 下一年净利润的样本外预测检验（逐年滚动，不用未来数据） |
+| `src/stockanalysis/forecast.py` | 下一年净利润的样本外预测检验（逐年滚动；训练数据和同行指标按每家公司年报的实际提交日期截断） |
 | `src/stockanalysis/chain.py` | 半导体产业链（只用 SEC 数据）：环节定义、经济性、牛鞭效应、领先滞后、存货信号、重点公司明细、最新业绩 8-K |
 | `src/stockanalysis/crosscheck.py` | 两条路径互相核对：供应链情景里来自公司 SEC 文件的输入，和 8-K 原文逐条比较 |
 | `src/stockanalysis/report.py` | 生成 Markdown 报告 |
