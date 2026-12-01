@@ -134,3 +134,24 @@ def test_forecast_errors_zero_for_constant_growth_and_constant_roa():
     roa = pd.Series([0.08] * 10, index=years)
     ra = roa_forecast_errors(roa)
     assert ra["mr_ae"].max() == pytest.approx(0, abs=1e-12)
+
+
+def test_statements_vintage_and_first_filed_date():
+    from stockanalysis.statements import build_statements as bs
+
+    def x(end, val, filed, start=None):
+        r = {"end": end, "val": val, "form": "10-K", "filed": filed}
+        if start:
+            r["start"] = start
+        return r
+    facts = {"cik": 1, "entityName": "T", "facts": {"us-gaap": {
+        "Revenues": {"units": {"USD": [x("2020-12-31", 100, "2021-02-01", "2020-01-01"),
+                                       x("2020-12-31", 90, "2022-02-01", "2020-01-01"),   # 下一年年报里重述
+                                       x("2021-12-31", 120, "2022-02-01", "2021-01-01")]}},
+        "NetIncomeLoss": {"units": {"USD": [x("2020-12-31", 10, "2021-02-01", "2020-01-01"),
+                                            x("2021-12-31", 12, "2022-02-01", "2021-01-01")]}},
+    }}}
+    assert bs(facts).table.at[2020, "revenue"] == 90
+    first = bs(facts, vintage="first")
+    assert first.table.at[2020, "revenue"] == 100
+    assert str(first.filed[2020]) == "2021-02-01" and str(first.filed[2021]) == "2022-02-01"
