@@ -43,6 +43,7 @@ uv run stockanalysis forecast # 净利润样本外预测检验 → reports/earni
 
 ```bash
 uv run stockanalysis supplychain NVDA MU SNDK   # → reports/supplychain/<TICKER>.md，不涉及股价
+uv run stockanalysis template --demand-growth 0.5   # 英伟达联动模板：改需求或产能，看颗数、收入、利润 → reports/supplychain/NVDA_template.md
 uv run stockanalysis implied-price              # 可选派生：倍数不变时的隐含股价 → reports/supplychain/implied_price.md
 ```
 
@@ -71,7 +72,7 @@ SEC 数据来自 EDGAR 免费接口（产业链报告另用 FRED 的美联储汇
 | `src/stockanalysis/crosscheck.py` | 两条路径互相核对：供应链情景里来自公司 SEC 文件的输入，和 8-K 原文逐条比较 |
 | `src/stockanalysis/report.py` | 生成 Markdown 报告 |
 | `src/stockanalysis/chain_report.py` | 生成产业链报告 |
-| `src/stockanalysis/supplychain/` | 行业供需 → 供给约束 → 分产品价格 → 成本 → 每股盈利的情景演算（英伟达移植自 v8 情景脚本，美光、闪迪移植自 wafer-model-v4 存储层）；`implied.py` 单独算不变倍数下的隐含股价 |
+| `src/stockanalysis/supplychain/` | 行业供需 → 供给约束 → 分产品价格 → 成本 → 每股盈利的情景演算（英伟达移植自 v8 情景脚本，美光、闪迪移植自 wafer-model-v4 存储层）；`linked.py` 是英伟达联动模板（需求、供给、分配算出颗数）；`implied.py` 单独算不变倍数下的隐含股价 |
 | `data/supplychain/` | 供应链输入：数值、来源 id、日期、核验状态；`sources.toml` 是来源登记表 |
 
 ## 免责声明
