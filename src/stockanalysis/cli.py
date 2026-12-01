@@ -9,6 +9,8 @@ uv run stockanalysis supplychain NVDA MU SNDK
                                           供应链约束下的经营与盈利情景 → reports/supplychain/<TICKER>.md
 uv run stockanalysis implied-price NVDA MU SNDK
                                           不变倍数下的隐含股价（派生输出）→ reports/supplychain/implied_price.md
+uv run stockanalysis template --demand-growth 0.5
+                                          英伟达联动模板：需求、供给、分配 → 颗数 → 利润 → reports/supplychain/NVDA_template.md
 """
 
 from __future__ import annotations
@@ -92,6 +94,31 @@ def implied_price(tickers: list[str], out_dir: Path = SUPPLYCHAIN_REPORTS) -> Pa
     return path
 
 
+def template(args) -> Path:
+    from dataclasses import replace
+
+    from .supplychain.inputs import load
+    from .supplychain.linked import Linked
+    from .supplychain.linked_report import render_linked
+
+    _check_supplychain_data()
+    ds = load("nvda")
+    L = Linked(ds)
+    a = L.defaults()
+    over = {k: getattr(args, k) for k in ("demand_growth", "rubin_rev_share", "priority", "rubin_ratio", "price_up")
+            if getattr(args, k) is not None}
+    for k, attr in (("allocation", "allocation"), ("mix", "mix_rule"), ("cost", "cost_case")):
+        if getattr(args, k):
+            over[attr] = getattr(args, k)
+    supply = {k: v for k, v in (("substrate", args.substrate_supply), ("hbm", args.hbm_supply),
+                                ("cowos", args.cowos_supply)) if v is not None}
+    a = replace(a, **over, supply_override=supply)
+    args.out.mkdir(parents=True, exist_ok=True)
+    path = args.out / "NVDA_template.md"
+    path.write_text(render_linked(ds, a))
+    return path
+
+
 def main() -> None:
     from .supplychain import REPORTABLE
 
@@ -112,6 +139,19 @@ def main() -> None:
     s = sub.add_parser("supplychain", help="行业供需与供应链约束下的经营与盈利情景（不涉及股价）")
     s.add_argument("tickers", nargs="*", default=list(REPORTABLE))
     s.add_argument("--out", type=Path, default=SUPPLYCHAIN_REPORTS)
+    t = sub.add_parser("template", help="英伟达联动模板：只改需求（或供给），看颗数、收入和利润怎样变")
+    t.add_argument("--demand-growth", type=float, help="需求：按公司计划口径的 2028 财年收入增长（折成颗数），默认 0.75（公司说法）")
+    t.add_argument("--rubin-rev-share", type=float, help="Rubin 占算力需求金额，默认由 v4.1 推出（约 0.60）")
+    t.add_argument("--allocation", choices=("fixed_share", "proportional"), help="短缺时的分配规则，默认 fixed_share")
+    t.add_argument("--priority", type=float, help="英伟达满足率 ÷ 全行业满足率，默认由 v4.1 推出（约 1.04）")
+    t.add_argument("--mix", choices=("rubin_first", "proportional"), help="产品结构规则，默认 rubin_first")
+    t.add_argument("--rubin-ratio", type=float, help="Rubin 每颗收入 ÷ B300，默认 2.0")
+    t.add_argument("--price-up", type=float, help="2027 年涨价，默认 0.15")
+    t.add_argument("--cost", choices=("low", "center", "stress"), help="成本档，默认 center")
+    t.add_argument("--substrate-supply", type=float, help="2027 年全行业载板供给（百万 B300 当量），默认 12.658")
+    t.add_argument("--hbm-supply", type=float, help="2027 年全行业 HBM 供给（十亿 Gb），默认 35.2")
+    t.add_argument("--cowos-supply", type=float, help="2027 年全行业 CoWoS 供给（千片），默认 1596")
+    t.add_argument("--out", type=Path, default=SUPPLYCHAIN_REPORTS)
     ip = sub.add_parser("implied-price", help="不变倍数下的隐含股价（派生输出，单独报告）")
     ip.add_argument("tickers", nargs="*", default=list(REPORTABLE))
     ip.add_argument("--out", type=Path, default=SUPPLYCHAIN_REPORTS)
@@ -168,6 +208,8 @@ def main() -> None:
             print(msg, file=sys.stderr)
         if skipped:
             sys.exit(1)
+    elif args.cmd == "template":
+        print(template(args))
     elif args.cmd == "implied-price":
         print(implied_price(args.tickers, args.out))
 
