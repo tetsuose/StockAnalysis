@@ -26,7 +26,8 @@
 | `units_by_family.csv` | 出货颗数：Epoch 历史（含 2026 年部分年份）和各机构对 2026、2027 年的预测 |
 | `epoch_components.csv` | Epoch 按消耗季度记的 CoWoS 片数和 HBM 金额；`hbm_gb_m` = HBM 金额 ÷ Epoch 自己的单价（HBM2E 12.5、HBM3/3E 15 美元/GB），是推算 |
 | `topdown.csv` | 自上而下的数：全行业 HBM 位元 × 买家份额（十亿 Gb）、按买家的 CoWoS 片数（千片）；`accel_share` 是用在加速器上的比例 |
-| `reconcile_evidence.csv` | 解释差额用的旁证：英伟达库存（XBRL）、减值、中国囤货、载板厂份额 |
+| `reconcile_evidence.csv` | 解释差额用的旁证：英伟达库存（XBRL）、减值、中国囤货、载板厂份额、ABF 膜面积和机构说的 AI 占比 |
+| `film_assumptions.csv` | ABF 膜面积换算载板面积的三个系数（增层数、板面利用率、良率）的低 / 中 / 高，都是估计 |
 
 这些 CSV 不走 `sources.toml` 的核验状态，每行自带来源和链接；只在搜索摘要里看到的数在 note 里写明。
 

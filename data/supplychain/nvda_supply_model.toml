@@ -86,7 +86,8 @@ as_of = "2026-12-03"
 note = "4NP 是英伟达上一代主力制程，2027 年 B300 之外的 Blackwell 需求在下降；v4.1 认为 N4 供需比 2.7，不紧"
 
 # ---------------------------------------------------------------- 2. CoWoS 封装
-# 英伟达 GPU 用的 CoWoS-L 片数直接取机构按买家拆分的需求，乘上全行业能满足的比例；每片封装颗数用 2024–2025 年回测校准。
+# 当年能出货的颗数 = GPU 用的 CoWoS-L 片数 × 每片良品封装数（几何）× 校准系数 × 备料时差。
+# 后两项来自逐层核对（reports/supplychain/reconcile.md）：2024–2025 年英伟达的数拆成三项相乘，正好等于回测的每片约 10 颗。
 [vars.nvda_cowos_gpu_kw]
 label = "英伟达 GPU 用的 CoWoS-L"
 stage = "CoWoS 封装"
@@ -99,29 +100,53 @@ src = ["SM-MS-COWOS", "SM-UBS-COWOS"]
 as_of = "2026-11-27"
 note = "摩根士丹利：英伟达 2027 年 CoWoS 需求 122.2 万片，其中 GPU 用 CoWoS-L 91 万片（占全行业约 45.6%）；全行业需求 268 万片、产能约 260 万片，满足率约 0.86–1.0。UBS：英伟达 129 万片（49%），按同样比例 GPU 部分约 96 万片"
 
-[vars.ppw_b300]
-label = "每片 CoWoS 实际封出的 B300（含良率）"
+[vars.cowos_geo_b300]
+label = "每片 CoWoS 的良品封装数（B300，几何）"
 stage = "CoWoS 封装"
 unit = "颗"
-low = 8.5
-mode = 10
-high = 11.5
+low = 13.6
+mode = 14.0
+high = 15.2
 kind = "数据区间"
-src = ["SM-BACKTEST"]
+src = ["SM-EPOCH"]
 as_of = "2026-12-03"
-note = "回测：2025 年英伟达用了约 41–45 万片 CoWoS，出货 448 万颗（Blackwell 占 72%），每片约 10 颗（8.4–12.9）；2026 年 CoWoS-L 约 65 万片对 Blackwell 约 540 万颗，每片约 8 颗"
+note = "Epoch 按中介层面积推算 B200/B300 每片 16 个封装位置，封装良率 85% / 87.5% / 95%（P5 / 中位 / P95）"
 
-[vars.ppw_rubin]
-label = "每片 CoWoS 实际封出的 Rubin（含良率）"
+[vars.cowos_geo_rubin]
+label = "每片 CoWoS 的良品封装数（Rubin，几何）"
 stage = "CoWoS 封装"
 unit = "颗"
-low = 6.0
-mode = 7.5
-high = 9.0
-kind = "估计"
-src = ["SM-GUESS", "SM-BACKTEST"]
+low = 7.65
+mode = 8.1
+high = 8.55
+kind = "数据区间"
+src = ["SM-EPOCH", "SM-GUESS"]
 as_of = "2026-12-03"
-note = "Rubin 的中介层比 Blackwell 大（两个计算晶粒加 I/O、8 个 HBM4），按面积把 B300 的 10 颗折成约 7.5 颗"
+note = "Epoch 按中介层面积推算 Rubin 每片 9 个封装位置；Epoch 没给良率，取 85% / 90% / 95%"
+
+[vars.cowos_calib]
+label = "券商的 CoWoS 片数里真正封成这些 GPU 的比例"
+stage = "CoWoS 封装"
+unit = "比例"
+low = 0.84
+mode = 0.89
+high = 1.0
+kind = "数据区间"
+src = ["SM-RECON", "SM-MS-COWOS"]
+as_of = "2026-12-03"
+note = "Epoch 按消耗算的英伟达 CoWoS 用量是券商片数的 0.92（2024 年）和 0.87（2025 年），按券商的区间是 0.84–1.01。差额可能是券商片数里有其他芯片，也可能是 Epoch 的几何算法偏乐观"
+
+[vars.cowos_timing]
+label = "当年出货 ÷ 当年 CoWoS 封出的颗数（提前备料）"
+stage = "CoWoS 封装"
+unit = "比例"
+low = 0.73
+mode = 0.85
+high = 1.0
+kind = "估计"
+src = ["SM-RECON", "SM-GUESS"]
+as_of = "2026-12-03"
+note = "芯片出货前 8–10 周就要封装，当年封的有一部分在下一年初才出货。Epoch：2024 年 0.78、2025 年 0.73（快速爬坡加换代）。2027 年增长比 2025 年慢，但 Rubin 换代还在进行，取 0.85；如果券商的 2027 年片数本来就是按出货颗数换算的，就是 1"
 
 # ---------------------------------------------------------------- 3. HBM
 # 英伟达能拿到的 HBM = 自己按计划需要的量 × 全行业能满足的比例 × 优先系数。

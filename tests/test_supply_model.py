@@ -109,3 +109,19 @@ def test_hbm_and_substrate_use_own_need_times_fill(sm):
     assert st["HBM 总量"][0] == pytest.approx(need * min(1, x["hbm_fill"] * x["hbm_priority"]))
     sub_need = sm.demand[0] + sm.demand[1] * x["rubin_sub_idx"]
     assert st["ABF 载板"][0] == pytest.approx(sub_need * min(1, (1 - x["abf_gap"]) * x["abf_priority"]))
+
+
+def test_cowos_factor_is_geometry_times_calibration_times_timing(sm):
+    from stockanalysis.supplychain.nvidia import Nvidia
+    from stockanalysis.supplychain.supply_model import cowos_ppw
+    from stockanalysis.supplychain.supply_model_report import backtest_rows
+    x = sm.mode_inputs()
+    b, r = cowos_ppw(x)
+    assert b == pytest.approx(x["cowos_geo_b300"] * x["cowos_calib"] * x["cowos_timing"])
+    assert r < b                                                  # Rubin 中介层更大，每片封得更少
+    rows = {row["year"]: row for row in backtest_rows(Nvidia(load("nvda")))}
+    for y in (2024, 2025):                                        # 三项相乘回到每片实际封装颗数
+        row = rows[y]
+        assert row["geo"] * row["timing"] * row["calib"] == pytest.approx(row["ppw_mid"], abs=0.15)
+    lo, hi = sm.vars["cowos_timing"].low, sm.vars["cowos_timing"].high
+    assert lo <= min(rows[2024]["timing"], rows[2025]["timing"]) + 1e-9 and hi >= 0.95

@@ -176,7 +176,7 @@
   },
   {
    "label": "输入",
-   "value": "data/supplychain/chip_content.csv、chip_mix.csv、units_by_family.csv、epoch_components.csv、topdown.csv、reconcile_evidence.csv"
+   "value": "data/supplychain/chip_content.csv、chip_mix.csv、units_by_family.csv、epoch_components.csv、topdown.csv、reconcile_evidence.csv、film_assumptions.csv"
   }
  ]
 }

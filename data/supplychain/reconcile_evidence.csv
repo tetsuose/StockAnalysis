@@ -13,3 +13,10 @@ ibiden_load_2026,2026,1.8,倍（相对 2024 年）,揖斐电说明会（经 Wccf
 ibiden_nvda_share_2024,2024,1.0,揖斐电在英伟达 AI 载板里的份额,揖斐电社长（经彭博、Taipei Times 2024-12-31）,https://taipeitimes.com/News/biz/archives/2024/12/31/2003829378,"英伟达所有 AI 芯片都用揖斐电的载板"
 unimicron_nvda_share_2026,2026,0.35,欣兴在 Blackwell 载板里的份额,万宝周刊（经济日报 2026-03-31）,https://money.udn.com/money/amp/story/5607/9412054,30%–40%
 kinsus_nvda_share_2026,2026,0.15,景硕在英伟达 GPU 载板里的份额,本国投顾（经济日报 2026-11-04）,https://money.udn.com/money/story/5607/9856792,
+abf_film_demand,2024,14.17,百万 m²,中泰证券（经证券之星 2026-11-24）,https://wap.stockstar.com/detail/IG2026112400010921,ABF 膜的需求面积，不是载板面积；2028 年预测 41.24
+abf_film_demand,2028,41.24,百万 m²,中泰证券（经证券之星 2026-11-24）,https://wap.stockstar.com/detail/IG2026112400010921,预测
+ajinomoto_capacity,2026 Q2,2,百万 m²/月,Tom's Hardware 2026-09-10（未注明出处）,https://www.tomshardware.com/tech-industry/semiconductors/the-state-of-abf-substrates-in-data-center-silicon-in-2026-solving-the-supply-crunch-and-material-wall-beneath-every-ai-accelerator,味之素满载产能，约 24 百万 m²/年
+ai_share_claim,2024,0.30,ABF 需求里 AI 应用的比例,中泰证券（经证券之星 2026-11-24）,https://wap.stockstar.com/detail/IG2026112400010921,没说按面积还是按金额；2028 年 68%
+ai_share_claim,2025,0.35,ABF 需求面积里 AI 芯片的比例,未具名法人（经济日报 2026-08-08）,https://money.udn.com/money/story/5607/9678919,原文说按面积；2027 年 52%
+ai_share_claim,2025,0.26,ABF 需求里 AI 加服务器 CPU 的比例,高盛（经济日报 2026-07-13）,https://money.udn.com/money/story/5607/9624978,口径含服务器 CPU；2027 年 53%
+abf_layer_growth,2025→2028,1.33,倍,中泰证券（经证券之星 2026-11-24）,https://wap.stockstar.com/detail/IG2026112400010921,2028 年的增层数约是 2025 年的 1.33 倍（9-X-9 → 12-X-12 / 14-X-14）

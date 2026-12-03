@@ -85,3 +85,19 @@ def test_report_and_json_render(r):
     assert set(files) == {"reconcile_history.json", "reconcile_packages.json", "reconcile_gens.json", "reconcile_notes.json"}
     keys = [row["key"] for row in files["reconcile_history.json"]["rows"]]
     assert len(keys) == len(set(keys))
+
+
+def test_film_to_substrate_inverts_film_formula():
+    one = {"low": 1.0, "mode": 1.0, "high": 1.0}
+    layers = {"low": 6.0, "mode": 8.0, "high": 11.0}
+    out = rc.film_to_substrate(800.0, layers, {**one, "mode": 0.7}, {**one, "mode": 0.9})
+    assert out["mode"] == pytest.approx(800 * 0.7 * 0.9 / 8)
+    assert out["low"] == pytest.approx(800 / 11) and out["high"] == pytest.approx(800 / 6)
+
+
+def test_film_check_ai_share_is_small(r):
+    f = r["film"]
+    assert f["total"]["low"] < f["total"]["mode"] < f["total"]["high"]
+    assert f["accel_known"][0] <= f["accel_all"][0]
+    assert f["area_share"][1] < 0.10 and f["film_share"][1] < 0.10        # 远低于机构说的 26%–35%
+    assert "## 用 ABF 膜面积估算载板面积" in render_markdown(r)

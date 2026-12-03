@@ -20,7 +20,7 @@ from .supply_model import SupplyModel, summarize
 STAGE_NOTE = {
     "逻辑晶圆（N3，Rubin）": "英伟达拿到的 N3 晶圆 × 每片能切出的好晶粒 ÷ 2",
     "逻辑晶圆（4NP，B300）": "英伟达拿到的 4NP 晶圆 × 每片能切出的好晶粒 ÷ 2",
-    "CoWoS 封装": "英伟达 GPU 用的 CoWoS-L 片数 × 每片实际封出的颗数（回测校准）",
+    "CoWoS 封装": "英伟达 GPU 用的 CoWoS-L 片数 × 每片良品封装数（几何）× 校准系数 × 备料时差",
     "HBM 总量": "英伟达按计划需要的 HBM × 全行业满足率 × 优先系数 ÷ 每颗 288 GB",
     "HBM4（Rubin）": "其中 HBM4 只能给 Rubin",
     "ABF 载板": "英伟达按计划需要的载板 × (1 − 全行业短缺比例) × 优先系数 ÷ 每颗用量",
@@ -47,21 +47,43 @@ def share_rows() -> list[dict]:
 
 
 def backtest_rows(m: Nvidia) -> list[dict]:
-    """历年：英伟达 CoWoS 片数 × 出货颗数 → 每片实际封装颗数；SEC 算力收入 ÷ 颗数 → 每颗收入。"""
+    """历年：英伟达 CoWoS 片数 × 出货颗数 → 每片实际封装颗数；SEC 算力收入 ÷ 颗数 → 每颗收入。
+
+    每片颗数再拆成三项相乘（逐层核对，reconcile.py）：
+      几何 = 出货颗数 ÷ 按出货算的 CoWoS 用量（Epoch 的每片位置数 × 封装良率，按当年芯片结构加权）
+      时差 = 按出货算的用量 ÷ Epoch 按消耗季度记的用量（当年封的有一部分在下一年初才出货）
+      校准 = Epoch 按消耗记的用量 ÷ 券商片数
+    2026 年没有 Epoch 按消耗的数，只给时差 × 校准的乘积。
+    """
+    from . import reconcile as rc
+    chips, mix, ep = rc.load_chips(), rc.load_mix(), rc.epoch_usage()
     out = []
     for r in _read_csv("backtest_history.csv"):
+        y = int(r["year"])
         wl, wm, wh = (float(r[k]) for k in ("nvda_cowos_kw_low", "nvda_cowos_kw_mid", "nvda_cowos_kw_high"))
         ul, um, uh = (float(r[k]) for k in ("units_low", "units_mid", "units_high"))
         rev = float(r["compute_rev_bn"]) if r["compute_rev_bn"] else None
-        out.append({"year": int(r["year"]), "fiscal_year": r["fiscal_year"],
+        geo = timing = calib = None
+        if (y, "英伟达") in mix:
+            c = rc.content(y, "英伟达", chips, mix)
+            sales_w = rc.cowos_bottomup(um, c)
+            geo = um * 1000 / sales_w
+            e = ep.get((y, "英伟达"), {}).get("CoWoS")
+            if e:
+                timing, calib = sales_w / e, e / wm
+        out.append({"year": y, "fiscal_year": r["fiscal_year"],
                     "wafers_k": wm, "units_m": um,
                     "ppw_low": round(ul / wh * 1000, 1), "ppw_mid": round(um / wm * 1000, 1),
                     "ppw_high": round(uh / wl * 1000, 1),
+                    "geo": round(geo, 1) if geo else None,
+                    "timing": round(timing, 2) if timing else None,
+                    "calib": round(calib, 2) if calib else None,
+                    "timing_calib": round(um * 1000 / geo / wm, 2) if geo else None,
                     "compute_rev_bn": rev,
                     "rev_per_gpu_k_low": round(rev / uh, 1) if rev else None,
                     "rev_per_gpu_k_mid": round(rev / um, 1) if rev else None,
                     "rev_per_gpu_k_high": round(rev / ul, 1) if rev else None,
-                    "model_ppw_b300": None, "v41_asp_b300_k": round(m.asp_b300, 2),
+                    "model_ppw_b300": None, "model_ppw_rubin": None, "v41_asp_b300_k": round(m.asp_b300, 2),
                     "basis": f"{r['cowos_basis']}；出货：{r['units_basis']}", "note": r["note"]})
     return out
 
@@ -74,8 +96,9 @@ def build(ds: Dataset, n: int = 20000) -> dict:
     m = Nvidia(ds)
     center = m.scenarios()[CENTER].eps
     bt = backtest_rows(m)
+    pb, pr = smod.cowos_ppw(sm.mode_inputs())
     for row in bt:
-        row["model_ppw_b300"] = sm.vars["ppw_b300"].mode
+        row["model_ppw_b300"], row["model_ppw_rubin"] = round(float(pb), 1), round(float(pr), 1)
     return {"sm": sm, "sim": sim, "s": s, "t": t, "consensus": m.cons_eps, "center": center,
             "shares": share_rows(), "backtest": bt}
 
@@ -216,13 +239,28 @@ def _history_md(r: dict) -> list[str]:
     for b in r["backtest"]:
         rows.append([str(b["year"]), b["fiscal_year"], _n(b["wafers_k"], 0), _n(b["units_m"], 2),
                      f"{b['ppw_mid']:.1f}（{b['ppw_low']:.1f}–{b['ppw_high']:.1f}）",
+                     _n(b["geo"], 1), _n(b["timing"], 2), _n(b["calib"], 2),
                      "—" if b["rev_per_gpu_k_mid"] is None else f"{b['rev_per_gpu_k_mid']:.1f}（{b['rev_per_gpu_k_low']:.1f}–{b['rev_per_gpu_k_high']:.1f}）",
                      b["note"]])
-    out += _table(["年份", "英伟达财年", "英伟达 CoWoS（千片）", "出货（百万颗）", "每片实际封装颗数", "每颗算力收入（千美元）", "说明"],
-                  rows, right={2, 3})
+    out += _table(["年份", "英伟达财年", "英伟达 CoWoS（千片）", "出货（百万颗）", "每片实际封装颗数", "几何", "时差", "校准",
+                   "每颗算力收入（千美元）", "说明"], rows, right={2, 3, 5, 6, 7})
     b0 = r["backtest"][0]
-    out += ["", f"- Blackwell 时代每片 CoWoS 实际只封出约 8–10 颗 GPU。模型的 B300 中间值取 {b0['model_ppw_b300']:g}，"
-            "原来的第一版取 12 × 95% 良率，偏高。",
+    b25 = next(b for b in r["backtest"] if b["year"] == 2025)
+    b26 = next(b for b in r["backtest"] if b["year"] == 2026)
+    sm = r["sm"]
+    v = sm.vars
+    from .reconcile import load_units, units_range
+    hi26 = units_range(2026, "英伟达", load_units())["high"]
+    out += ["",
+            f"- 每片实际封装颗数 = 几何 × 时差 × 校准。2025 年：{b25['geo']:.1f} × {b25['timing']:.2f} × {b25['calib']:.2f} ≈ {b25['ppw_mid']:.1f}。"
+            "几何是 Epoch 按中介层面积算的每片位置数 × 封装良率（按当年芯片结构加权）；时差是\"按出货算的用量 ÷ Epoch 按消耗季度记的用量\""
+            "（芯片出货前 8–10 周就要封装，爬坡时当年封的有一部分在下一年初才出货）；校准是\"Epoch 按消耗的用量 ÷ 券商片数\"。",
+            f"- 2026 年 Epoch 还没有按消耗的数，只能看时差 × 校准的乘积：出货按摩根士丹利 {b26['units_m']:.1f} 百万颗是 {b26['timing_calib']:.2f}，"
+            f"按 DIGITIMES {hi26:.1f} 百万颗是 {b26['timing_calib'] * hi26 / b26['units_m']:.2f}。模型取的乘积是 "
+            f"{v['cowos_calib'].mode * v['cowos_timing'].mode:.2f}，在这两个数之间。",
+            f"- 模型 2027 年：B300 几何 {v['cowos_geo_b300'].mode:g}、Rubin {v['cowos_geo_rubin'].mode:g}，校准 {v['cowos_calib'].mode:g}（2024、2025 年的平均），"
+            f"时差 {v['cowos_timing'].mode:g}（2027 年增长比 2025 年慢，取在 0.73 和 1 之间）。相乘后 B300 每片 {b0['model_ppw_b300']:g} 颗、"
+            f"Rubin {b0['model_ppw_rubin']:g} 颗。上一版直接取 B300 10、Rubin 7.5；Rubin 按 Epoch 的几何（每片 9 个位置）算更少。",
             f"- 情景里 B300 每颗算力收入按 {b0['v41_asp_b300_k']:.2f} 千美元（v4.1 反推），2025 年实际平均约 36 千美元，"
             "2026 年粗算约 44 千美元。算力收入里还有 CPU 和整机部件，2026 年出货只到第三季度，所以这只是提示：单价可能偏高。"
             "单价偏高时，做到 75% 增长需要更多颗数，供给缺口会更大。", ""]

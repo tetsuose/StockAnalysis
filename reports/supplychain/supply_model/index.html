@@ -102,7 +102,7 @@
 
   <section class="sm-section" id="backtest">
     <h2>历史核验：每片 CoWoS 实际封出几颗 GPU</h2>
-    <p class="sm-muted">英伟达当年用掉的 CoWoS 片数（券商估计）对照实际出货颗数（Epoch AI），反推每片实际封出的颗数。竖线是可能的范围，圆点是中间值，横线是模型对 B300 和 Rubin 的取值。</p>
+    <p class="sm-muted">英伟达当年用掉的 CoWoS 片数（券商估计）对照实际出货颗数（Epoch AI），反推每片实际封出的颗数。竖线是可能的范围，圆点是中间值，横线是模型对 2027 年 B300 和 Rubin 的取值。</p>
     <div class="sm-chart dash-skeleton" data-draw="backtest" data-source="backtest" role="img" aria-label="历年每片 CoWoS 实际封装的 GPU 颗数"></div>
     <div class="sm-tablewrap">
       <table data-source="backtest" data-row-key="year">
@@ -113,6 +113,9 @@
             <th class="sm-n" data-field="wafers_k">CoWoS（千片）</th>
             <th class="sm-n" data-field="units_m">出货（百万颗）</th>
             <th class="sm-n" data-field="ppw_mid">每片颗数</th>
+            <th class="sm-n" data-field="geo">几何</th>
+            <th class="sm-n" data-field="timing">时差</th>
+            <th class="sm-n" data-field="calib">校准</th>
             <th class="sm-n" data-field="rev_per_gpu_k_mid">每颗算力收入（千美元）</th>
             <th data-field="note">说明</th>
           </tr>
@@ -121,7 +124,7 @@
       </table>
     </div>
     <p class="sm-muted">每颗算力收入来自英伟达 10-K 的算力收入除以出货颗数。供应链情景里每颗 B300 按约 5.07 万美元算，2025 年实际平均约 3.6 万美元。算力收入里还有 CPU 和整机部件，这只是提示单价可能偏高；单价偏高时，做到 75% 增长需要更多颗数。</p>
-    <p class="sm-muted">注意：芯片出货前 8–10 周就要用掉 CoWoS。2025 年的部分 CoWoS 用在 2026 年初才出货的 B300 上，所以"当年片数 ÷ 当年出货"比真正的每片封装数低。模型用的就是这种"按出货"的换算，增长速度和 2025 年差不多时可以直接用；2027 年增长放慢时会偏保守。</p>
+    <p class="sm-muted">每片颗数 = 几何 × 时差 × 校准。<b>几何</b>：Epoch 按中介层面积算的每片封装位置数 × 封装良率（B300 每片 16 个位置，Rubin 9 个）。<b>时差</b>：芯片出货前 8–10 周就要封装，爬坡时当年封的有一部分在下一年初才出货，2024、2025 年分别只有 0.78、0.73 在当年出货。<b>校准</b>：Epoch 按消耗算的用量只有券商片数的 0.87–0.92。2026 年还没有 Epoch 按消耗的数，所以只能拆出几何。模型 2027 年取：几何按 B300 和 Rubin 分开算，校准 0.89，时差 0.85（增长比 2025 年慢，取在 0.73 和 1 之间），三项相乘得到 B300、Rubin 每片能出货的颗数（两条横线）。</p>
   </section>
 
   <section class="sm-section" id="reconcile">
@@ -136,6 +139,7 @@
     <p><b>HBM 在 2024 年对不上。</b>内存厂出货 <b data-draw="rc_h24t" data-source="reconcile_notes" data-field="hbm24_top" data-row="0">—</b> 十亿 Gb，已知芯片只用掉 <b data-draw="rc_h24b" data-source="reconcile_notes" data-field="hbm24_bottom" data-row="0">—</b>，多出 <b data-draw="rc_gap" data-source="reconcile_notes" data-field="gap24" data-row="0">—</b>。英伟达库存增加和中国在出口管制前的囤货，最多只能解释 <b data-draw="rc_expl" data-source="reconcile_notes" data-field="explained24_hi" data-row="0">—</b>。2025 年比值 <b data-draw="rc_h25lo" data-source="reconcile_notes" data-field="hbm25_ratio_low" data-row="0">—</b>–<b data-draw="rc_h25" data-source="reconcile_notes" data-field="hbm25_ratio" data-row="0">—</b>，大致对得上。TrendForce 给谷歌、亚马逊、AMD 的份额，换算出来是它们芯片实际用量的 1.5–2 倍，只有英伟达的份额和芯片用量接近。</p>
     <p><b>2027 年三条路基本一致</b>，只有两处例外：摩根士丹利自己的 TPU 颗数预测（500 万）和它自己的 HBM、CoWoS 数对不上，后两者都指向约 730 万–780 万颗，和 DIGITIMES 的 800 万一致；它给亚马逊的 HBM 份额只够约 190 万颗 Trainium3，比美银和 DIGITIMES 的 255 万–300 万少。</p>
     <p><b>载板按买家查不到。</b>没有任何公开来源给出英伟达、谷歌、亚马逊各用多少载板，只能用出货 × 每颗载板面积去算。用揖斐电粗对：英伟达的载板面积 2026 年是 2024 年的 <b data-draw="rc_ibg" data-source="reconcile_notes" data-field="ibiden_grow_lo" data-row="0">—</b>–<b data-draw="rc_ibg2" data-source="reconcile_notes" data-field="ibiden_grow_hi" data-row="0">—</b> 倍；揖斐电在英伟达里的份额从约 100% 降到约一半，所以揖斐电做的英伟达载板约涨 <b data-draw="rc_ibn" data-source="reconcile_notes" data-field="ibiden_nvda_lo" data-row="0">—</b>–<b data-draw="rc_ibn2" data-source="reconcile_notes" data-field="ibiden_nvda_hi" data-row="0">—</b> 倍。揖斐电自己说 2026 年负荷是 2024 年的 <b data-draw="rc_ibl" data-source="reconcile_notes" data-field="ibiden_load" data-row="0">—</b> 倍，方向和大小一致。</p>
+    <p><b>能不能用 ABF 膜面积估载板面积？</b>能估全行业，不能拆买家。每加一层增层就要用一层膜盖满整块板面，所以 载板面积 = 膜面积 × 板面利用率 × 良率 ÷ 增层数。2024 年膜需求 <b data-draw="rc_film" data-source="reconcile_notes" data-field="film24" data-row="0">—</b> 百万 m²，按增层数 6–11 层、利用率 60%–80%、良率 80%–95% 算，全行业合格载板约 <b data-draw="rc_st_lo" data-source="reconcile_notes" data-field="sub_total_lo" data-row="0">—</b>–<b data-draw="rc_st_hi" data-source="reconcile_notes" data-field="sub_total_hi" data-row="0">—</b> 百万 m²，误差约 3 倍。同年 AI 加速器的载板只占其中 <b data-draw="rc_as_lo" data-source="reconcile_notes" data-field="ai_area_share_lo" data-row="0">—</b>–<b data-draw="rc_as_hi" data-source="reconcile_notes" data-field="ai_area_share_hi" data-row="0">—</b>（按膜算 <b data-draw="rc_fs_lo" data-source="reconcile_notes" data-field="ai_film_share_lo" data-row="0">—</b>–<b data-draw="rc_fs_hi" data-source="reconcile_notes" data-field="ai_film_share_hi" data-row="0">—</b>），而机构说 AI 占 ABF 需求的 26%–35%。差一个数量级，所以那些占比更可能是按金额算的。</p>
     <h2>2026–2027 年：三条路算出来的颗数（百万颗）</h2>
     <p class="sm-muted">出货是各机构预测的中位数（括号里是最低到最高）。HBM 路 = 该买家的 HBM ÷ 每颗用量；CoWoS 路 = 用在加速器上的 CoWoS 片数 × 每片封装位置数 × 良率。2026 年的 CoWoS 有一部分用在 2027 年初出货的 Rubin 和 TPU v8 上，所以 CoWoS 路偏高；AMD 2026 年没有机构预测，0.45 是 Epoch 上半年 × 2，偏低。</p>
     <div class="sm-tablewrap">
@@ -188,7 +192,7 @@
       <div class="sm-step" data-stage="CoWoS 封装">
         <span class="sm-tag">2 · CoWoS 封装</span>
         <h3>把晶粒和内存装在一块中介层上</h3>
-        <p>英伟达 GPU 用的 CoWoS-L 片数（机构按买家拆分的需求）× 每片实际封出的颗数。每片颗数用 2024–2025 年的实际出货校准。</p>
+        <p>英伟达 GPU 用的 CoWoS-L 片数（机构按买家拆分的需求）× 每片良品封装数（几何）× 校准 × 备料时差。后两项来自 2024–2025 年逐层核对。</p>
       </div>
       <div class="sm-step" data-stage="HBM 总量 HBM4（Rubin）">
         <span class="sm-tag">3 · HBM</span>
@@ -238,7 +242,8 @@
       <li>载板没有公开的绝对产能，只能用公开的短缺比例倒推，而这些比例没说是否只算 AI 载板。</li>
       <li>需求结构固定在公司计划（B300 约占六成）。摩根士丹利认为 2027 年以 Rubin 为主（约 700 万颗），结构不同时每个环节的用量也不同。</li>
       <li>数据中心的电力和机房是否到位，属于需求一侧，不在这里。</li>
-      <li>CoWoS 和 HBM 已按所有买家逐层核对（见上一节）；载板没有任何按买家的公开数，只能用载板厂的份额粗对英伟达一家。</li>
+      <li>CoWoS 和 HBM 已按所有买家逐层核对（见上一节）；载板没有任何按买家的公开数，只能用载板厂的份额粗对英伟达一家，用 ABF 膜面积只能估全行业总量。</li>
+      <li>CoWoS 的备料时差（0.85）是估计：如果券商的 2027 年片数本来就是按出货颗数换算的，时差应取 1，CoWoS 会更宽松。</li>
     </ul>
   </details>
 </div>
@@ -564,7 +569,8 @@
     el.classList.remove('dash-skeleton');
     if (d.status !== 'ok' || !d.data.length) { el.replaceChildren(); el.textContent = d.status === 'error' ? '这张图的数据没有加载出来。' : '—'; return; }
     const rows = d.data.map((r) => ({ year: +r.year, lo: +r.ppw_low, mid: +r.ppw_mid, hi: +r.ppw_high, note: r.note, model: +r.model_ppw_b300 }));
-    const refs = [{ v: rows[0].model, label: '模型 B300 ' + rows[0].model }, { v: 7.5, label: '模型 Rubin 7.5' }];
+    const rubin = +d.data[0].model_ppw_rubin;
+    const refs = [{ v: rows[0].model, label: '模型 B300 ' + rows[0].model }, { v: rubin, label: '模型 Rubin ' + rubin }];
     el.replaceChildren();
     const W = Math.max(300, el.clientWidth), H = 240, left = 34, right = 120, top = 16, bottom = 28;
     const svg = d3.select(el).append('svg').attr('width', W).attr('height', H)
@@ -600,11 +606,13 @@
   dash.draw('btrows', (tbody) => {
     const d = dash.data('backtest');
     if (d.status !== 'ok') { tbody.replaceChildren(); return; }
+    const opt = (dp) => (v) => (v == null || v === '') ? '—' : (+v).toFixed(dp);
     const cols = [['year', (v) => v], ['fiscal_year', (v) => v], ['wafers_k', (v) => d3.format(',')(+v)], ['units_m', (v) => (+v).toFixed(2)],
-      ['ppw_mid', (v) => (+v).toFixed(1)], ['rev_per_gpu_k_mid', (v) => (v == null || v === '') ? '—' : (+v).toFixed(1)], ['note', (v) => v]];
+      ['ppw_mid', (v) => (+v).toFixed(1)], ['geo', opt(1)], ['timing', opt(2)], ['calib', opt(2)],
+      ['rev_per_gpu_k_mid', opt(1)], ['note', (v) => v]];
     d3.select(tbody).selectAll('tr').data(d.data, (r) => r.year).join('tr')
       .selectAll('td').data((r) => cols.map(([c, f]) => ({ c, v: f(r[c]) }))).join('td')
-      .attr('class', (x) => ['wafers_k', 'units_m', 'ppw_mid', 'rev_per_gpu_k_mid'].includes(x.c) ? 'sm-n' : (x.c === 'note' ? 'sm-note' : null))
+      .attr('class', (x) => ['wafers_k', 'units_m', 'ppw_mid', 'geo', 'timing', 'calib', 'rev_per_gpu_k_mid'].includes(x.c) ? 'sm-n' : (x.c === 'note' ? 'sm-note' : null))
       .text((x) => x.v);
   });
 </script>
@@ -614,10 +622,15 @@
   [['rc_c25min', 'cowos25_min'], ['rc_c25max', 'cowos25_max'], ['rc_c24', 'cowos24_total'], ['rc_c25', 'cowos25_total'],
    ['rc_h24t', 'hbm24_top'], ['rc_h24b', 'hbm24_bottom'], ['rc_gap', 'gap24'], ['rc_expl', 'explained24_hi'],
    ['rc_h25lo', 'hbm25_ratio_low'], ['rc_h25', 'hbm25_ratio'], ['rc_ibg', 'ibiden_grow_lo'], ['rc_ibg2', 'ibiden_grow_hi'],
-   ['rc_ibn', 'ibiden_nvda_lo'], ['rc_ibn2', 'ibiden_nvda_hi'], ['rc_ibl', 'ibiden_load']].forEach(([name, field]) => {
+   ['rc_ibn', 'ibiden_nvda_lo'], ['rc_ibn2', 'ibiden_nvda_hi'], ['rc_ibl', 'ibiden_load'],
+   ['rc_film', 'film24'], ['rc_st_lo', 'sub_total_lo'], ['rc_st_hi', 'sub_total_hi'],
+   ['rc_as_lo', 'ai_area_share_lo', 'pct'], ['rc_as_hi', 'ai_area_share_hi', 'pct'],
+   ['rc_fs_lo', 'ai_film_share_lo', 'pct'], ['rc_fs_hi', 'ai_film_share_hi', 'pct']].forEach(([name, field, kind]) => {
     dash.draw(name, (el) => {
       const d = dash.data('reconcile_notes');
-      el.textContent = d.status === 'ok' && d.data.length ? (+d.data[0][field]).toFixed(field.startsWith('hbm24_t') ? 1 : 2) : '—';
+      if (d.status !== 'ok' || !d.data.length) { el.textContent = '—'; return; }
+      const v = d.data[0][field];
+      el.textContent = kind === 'pct' ? smFmt.pct(v) : (+v).toFixed(field.startsWith('hbm24_t') ? 1 : 2);
     });
   });
 

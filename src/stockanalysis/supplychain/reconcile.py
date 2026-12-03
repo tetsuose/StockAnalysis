@@ -176,7 +176,7 @@ def verdict(ratio: float | None) -> str:
 
 # ---------------------------------------------------------------- 核对
 
-def _epoch(data_dir: Path) -> dict[tuple[int, str], dict]:
+def epoch_usage(data_dir: Path = DATA) -> dict[tuple[int, str], dict]:
     """Epoch 按消耗季度记的组件用量（只取每个买家的"全部"一行）：HBM 十亿 Gb、CoWoS 千片。"""
     out = {}
     for r in _rows("epoch_components.csv", data_dir):
@@ -195,7 +195,7 @@ def history(data_dir: Path = DATA) -> list[dict]:
     全行业的自下而上 = 四家（Epoch，按消耗）+ 华为（出货 × 规格；Epoch 组件数据不含华为）。
     """
     chips, mix, td, units, ep = (load_chips(data_dir), load_mix(data_dir), load_topdown(data_dir),
-                                 load_units(data_dir), _epoch(data_dir))
+                                 load_units(data_dir), epoch_usage(data_dir))
     out = []
     for y in (2024, 2025):
         for tier in ("HBM", "CoWoS"):
@@ -343,3 +343,62 @@ def substrate(data_dir: Path = DATA) -> list[dict]:
                 row["hi"] = u["mid"] * c.sub_coverage * c.sub_hi / 1000
             out.append(row)
     return out
+
+
+# ---------------------------------------------------------------- ABF 膜面积 → 载板面积
+
+HOPPER_LIKE_MM2 = (3025.0, 3575.0)   # 没有尺寸的单晶粒加速器（TPU v5/v6、Trainium、MI300A、昇腾）按 Hopper 的载板估计
+
+
+def load_film_assumptions(data_dir: Path = DATA) -> dict[str, dict]:
+    return {r["name"]: {**r, "low": float(r["low"]), "mode": float(r["mode"]), "high": float(r["high"])}
+            for r in _rows("film_assumptions.csv", data_dir)}
+
+
+def film_to_substrate(film: float, layers: dict, util: dict, yld: dict) -> dict[str, float]:
+    """ABF 膜面积 → 合格载板面积，单位和输入相同。
+
+    每一层增层用一层膜盖满整块板面，所以 膜面积 = 载板面积 × 增层数 ÷（板面利用率 × 良率）。
+    反过来：载板面积 = 膜面积 × 板面利用率 × 良率 ÷ 增层数。低 = 利用率、良率取低，层数取高。
+    """
+    return {"low": film * util["low"] * yld["low"] / layers["high"],
+            "mode": film * util["mode"] * yld["mode"] / layers["mode"],
+            "high": film * util["high"] * yld["high"] / layers["low"]}
+
+
+def accel_area(year: int, data_dir: Path = DATA) -> dict:
+    """某年 AI 加速器的载板面积（千 m²）：有尺寸的芯片按尺寸；没有尺寸的按 Hopper 估计。"""
+    chips, mix = load_chips(data_dir), load_mix(data_dir)
+    known_lo = known_hi = est_lo = est_hi = 0.0
+    for (y, _b), items in mix.items():
+        if y != year:
+            continue
+        for c, w in items:
+            ch = chips[c]
+            if ch.sub_lo:
+                known_lo += w * ch.sub_lo / 1000
+                known_hi += w * ch.sub_hi / 1000
+            else:
+                est_lo += w * HOPPER_LIKE_MM2[0] / 1000
+                est_hi += w * HOPPER_LIKE_MM2[1] / 1000
+    return {"known": (known_lo, known_hi), "all": (known_lo + est_lo, known_hi + est_hi)}
+
+
+def film_check(data_dir: Path = DATA) -> dict:
+    """2024 年：ABF 膜面积反推的全行业载板面积，和 AI 加速器载板（自下而上）占多少。"""
+    a = load_film_assumptions(data_dir)
+    ev = load_evidence(data_dir)
+    film24 = next(x["value"] for x in ev["abf_film_demand"] if x["period"] == "2024")   # 百万 m²
+    total = film_to_substrate(film24 * 1000, a["layers"], a["utilization"], a["yield"])  # 千 m²
+    acc = accel_area(2024, data_dir)
+    lo, hi = acc["all"]
+    # AI 加速器用掉的膜：面积 × 增层数 ÷（利用率 × 良率）
+    f_lo = lo * a["ai_layers"]["low"] / (a["ai_utilization"]["high"] * a["ai_yield"]["high"])
+    f_hi = hi * a["ai_layers"]["high"] / (a["ai_utilization"]["low"] * a["ai_yield"]["low"])
+    film_k = film24 * 1000
+    return {"film24": film24, "total": total, "accel_known": acc["known"], "accel_all": acc["all"],
+            "area_share": (lo / total["high"], hi / total["low"]),
+            "accel_film": (f_lo, f_hi), "film_share": (f_lo / film_k, f_hi / film_k),
+            "claims": ev["ai_share_claim"], "assumptions": a,
+            "film28": next(x["value"] for x in ev["abf_film_demand"] if x["period"] == "2028"),
+            "ajinomoto": ev["ajinomoto_capacity"][0]["value"], "layer_growth": ev["abf_layer_growth"][0]["value"]}
