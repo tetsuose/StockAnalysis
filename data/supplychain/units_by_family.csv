@@ -1,0 +1,62 @@
+year,buyer,family,units_m,type,forecaster,url,note
+2023,英伟达,Hopper,1.007,事后估计,Epoch AI,https://epoch.ai/data/ai_chip_sales_timelines_by_chip.csv,H100/H200 0.892 + H800 0.116
+2023,英伟达,Ampere,0.287,事后估计,Epoch AI,https://epoch.ai/data/ai_chip_sales_timelines_by_chip.csv,A100 + A800
+2023,谷歌 TPU 系,TPU v4/v5,1.020,事后估计,Epoch AI,https://epoch.ai/data/ai_chip_sales_timelines_by_chip.csv,v4 0.206、v5e 0.799、v5p 0.014
+2024,英伟达,Hopper,2.685,事后估计,Epoch AI,https://epoch.ai/data/ai_chip_sales_timelines_by_chip.csv,H100/H200/H800
+2024,英伟达,H20,0.945,事后估计,Epoch AI,https://epoch.ai/data/ai_chip_sales_timelines_by_chip.csv,
+2024,英伟达,Blackwell,0.201,事后估计,Epoch AI,https://epoch.ai/data/ai_chip_sales_timelines_by_chip.csv,B200（含 GB200、B100）
+2024,谷歌 TPU 系,TPU v5,1.970,事后估计,Epoch AI,https://epoch.ai/data/ai_chip_sales_timelines_by_chip.csv,v5e 1.449、v5p 0.521
+2024,谷歌 TPU 系,TPU v6,0.215,事后估计,Epoch AI,https://epoch.ai/data/ai_chip_sales_timelines_by_chip.csv,v6e
+2024,亚马逊,Trainium,0.755,事后估计,Epoch AI,https://epoch.ai/data/ai_chip_sales_timelines_by_chip.csv,Trn1 0.440、Trn2 0.315；Epoch 说这是最不确定的一组
+2024,AMD,MI300,0.481,事后估计,Epoch AI,https://epoch.ai/data/ai_chip_sales_timelines_by_chip.csv,MI300X 0.326、MI300A 0.110、MI250X 0.045
+2024,华为,Ascend,0.450,事后估计,Epoch AI,https://epoch.ai/data/ai_chip_sales_timelines_by_chip.csv,910B 0.40、910C 0.05
+2024,其他,寒武纪,0.025,事后估计,Epoch AI,https://epoch.ai/data/ai_chip_sales_timelines_by_chip.csv,英特尔、微软、Meta 不在 Epoch 覆盖范围
+2025,英伟达,Hopper,0.689,事后估计,Epoch AI,https://epoch.ai/data/ai_chip_sales_timelines_by_chip.csv,
+2025,英伟达,H20,0.575,事后估计,Epoch AI,https://epoch.ai/data/ai_chip_sales_timelines_by_chip.csv,最后一笔在第三季度
+2025,英伟达,Blackwell,1.719,事后估计,Epoch AI,https://epoch.ai/data/ai_chip_sales_timelines_by_chip.csv,B200
+2025,英伟达,Blackwell Ultra,1.501,事后估计,Epoch AI,https://epoch.ai/data/ai_chip_sales_timelines_by_chip.csv,B300
+2025,谷歌 TPU 系,TPU v5,0.222,事后估计,Epoch AI,https://epoch.ai/data/ai_chip_sales_timelines_by_chip.csv,v5e 0.096、v5p 0.126
+2025,谷歌 TPU 系,TPU v6,2.213,事后估计,Epoch AI,https://epoch.ai/data/ai_chip_sales_timelines_by_chip.csv,v6e
+2025,谷歌 TPU 系,TPU v7,0.264,事后估计,Epoch AI,https://epoch.ai/data/ai_chip_sales_timelines_by_chip.csv,Ironwood
+2025,亚马逊,Trainium,1.075,事后估计,Epoch AI,https://epoch.ai/data/ai_chip_sales_timelines_by_chip.csv,Trn2
+2025,AMD,MI300,0.316,事后估计,Epoch AI,https://epoch.ai/data/ai_chip_sales_timelines_by_chip.csv,MI300X 0.189、MI325X 0.091、MI308X 0.032、MI300A 0.005
+2025,AMD,MI350,0.125,事后估计,Epoch AI,https://epoch.ai/data/ai_chip_sales_timelines_by_chip.csv,MI350X 0.075、MI355X 0.049
+2025,华为,Ascend,0.800,事后估计,Epoch AI,https://epoch.ai/data/ai_chip_sales_timelines_by_chip.csv,910B 0.20、910C 0.60
+2025,其他,寒武纪,0.110,事后估计,Epoch AI,https://epoch.ai/data/ai_chip_sales_timelines_by_chip.csv,
+2026,英伟达,Hopper,0.119,部分年,Epoch AI,https://epoch.ai/data/ai_chip_sales_timelines_by_chip.csv,到 10 月；第四季度不完整
+2026,英伟达,Blackwell,0.737,部分年,Epoch AI,https://epoch.ai/data/ai_chip_sales_timelines_by_chip.csv,B200；到 10 月
+2026,英伟达,Blackwell Ultra,4.137,部分年,Epoch AI,https://epoch.ai/data/ai_chip_sales_timelines_by_chip.csv,B300；到 10 月
+2026,英伟达,Rubin,0.202,部分年,Epoch AI,https://epoch.ai/data/ai_chip_sales_timelines_by_chip.csv,R200 按封装计；第三季度 0.146、第四季度（不完整）0.055
+2026,谷歌 TPU 系,TPU v6,0.197,部分年,Epoch AI,https://epoch.ai/data/ai_chip_sales_timelines_by_chip.csv,到第三季度；第三季度不完整
+2026,谷歌 TPU 系,TPU v7,1.226,部分年,Epoch AI,https://epoch.ai/data/ai_chip_sales_timelines_by_chip.csv,
+2026,谷歌 TPU 系,TPU v8,0.040,部分年,Epoch AI,https://epoch.ai/data/ai_chip_sales_timelines_by_chip.csv,v8i
+2026,亚马逊,Trainium,0.695,部分年,Epoch AI,https://epoch.ai/data/ai_chip_sales_timelines_by_chip.csv,只有上半年：Trn2 0.600、Trn3 0.095
+2026,AMD,MI300,0.060,部分年,Epoch AI,https://epoch.ai/data/ai_chip_sales_timelines_by_chip.csv,只有上半年：MI300X 0.032、MI325X 0.027
+2026,AMD,MI350,0.167,部分年,Epoch AI,https://epoch.ai/data/ai_chip_sales_timelines_by_chip.csv,只有上半年：MI350X 0.056、MI355X 0.111
+2026,华为,Ascend,0.566,部分年,Epoch AI,https://epoch.ai/data/ai_chip_sales_timelines_by_chip.csv,只有上半年：910C 0.428、950PR 0.138
+2026,英伟达,全部,5.4,预测,摩根士丹利,https://www.kucoin.com/news/flash/morgan-stanley-report-cowos-demand-to-double-by-2027-amd-and-asics-drive-ai-chip-growth,Blackwell 最多 540 万；2026-07
+2026,英伟达,全部,7.70,预测,DIGITIMES Research（倒推）,https://www.digitimes.com.tw/about_us/article.asp?news_key=1150032,用 2027 年 909.6 万 ÷ 1.182 算出；2026-09-30
+2026,谷歌 TPU 系,全部,3.2,预测,摩根士丹利,https://www.kucoin.com/news/flash/morgan-stanley-defends-broadcom-s-role-in-google-s-tpu-supply-chain-forecasts-5m-shipments-by-2027,2026-07-15
+2026,谷歌 TPU 系,全部,4.504,预测,广发证券,https://247wallst.com/investing/2026/08/25/google-tpu-volume-could-triple-to-8-8-million-by-2027/,2026-08-25
+2026,谷歌 TPU 系,全部,4.6,预测,美银,https://money.udn.com/money/amp/story/5607/9337921,
+2026,亚马逊,全部,2.1,预测,美银,https://money.udn.com/money/amp/story/5607/9337921,
+2026,华为,全部,1.5,预测,Epoch AI,https://epoch.ai/publications/huaweis-roadmap-to-2031,中位数；950PR 约 75 万、910C 约 43 万、950DT 约 32 万
+2026,微软,全部,0.33,预测,DIGITIMES Research,https://www.digitimes.com/news/a20251210PD211.html,
+2026,Meta,全部,0.60,预测,DIGITIMES Research,https://www.digitimes.com/news/a20251210PD211.html,
+2027,英伟达,全部,7.65,公司计划,英伟达 v4.1 情景,,B300 4.74 + Rubin 2.91；本仓库情景，不是公司公告
+2027,英伟达,全部,7.0,预测,摩根士丹利,https://technews.tw/2026/07/13/the-significant-increase-in-chip-demand-in-2027-will-boost-the-size-of-the-wafer-foundry-and-advanced-packaging-markets/,Rubin + Rubin Ultra；同时说 NVL72 约 9 万柜（× 72 = 648 万），所以按封装计
+2027,英伟达,全部,9.096,预测,DIGITIMES Research,https://www.digitimes.com.tw/about_us/article.asp?news_key=1150032,
+2027,谷歌 TPU 系,全部,5.0,预测,摩根士丹利,https://www.kucoin.com/news/flash/morgan-stanley-defends-broadcom-s-role-in-google-s-tpu-supply-chain-forecasts-5m-shipments-by-2027,
+2027,谷歌 TPU 系,全部,8.009,预测,DIGITIMES Research,https://www.digitimes.com.tw/about_us/article.asp?news_key=1150032,主要是 v8i、v8t
+2027,谷歌 TPU 系,全部,8.84,预测,广发证券,https://247wallst.com/investing/2026/08/25/google-tpu-volume-could-triple-to-8-8-million-by-2027/,
+2027,亚马逊,全部,3.0,预测,美银,https://money.udn.com/money/amp/story/5607/9337921,
+2027,亚马逊,全部,2.55,预测,DIGITIMES Research,https://www.digitimes.com.tw/about_us/article.asp?news_key=1150032,
+2027,AMD,全部,1.5,预测,摩根士丹利,https://technews.tw/2026/07/13/the-significant-increase-in-chip-demand-in-2027-will-boost-the-size-of-the-wafer-foundry-and-advanced-packaging-markets/,MI455 1.0 + MI450（Meta）0.5
+2027,华为,全部,2.10,预测,DIGITIMES Research,https://www.digitimes.com.tw/about_us/article.asp?news_key=1150032,
+2027,微软,全部,0.30,预测,The Information（搜索摘要）,https://business-standard.com/technology/tech-news/microsoft-plans-to-ramp-up-ai-chip-output-targets-300-000-units-in-2027-126081001893_1.html,Maia 300 超过 30 万
+2026,AMD,全部,0.45,预测,本仓库推算：Epoch 上半年 × 2,https://epoch.ai/data/ai_chip_sales_timelines_by_chip.csv,没有找到机构对 AMD 2026 年全年的颗数预测；下半年 MI450 开始出货，这个数可能偏低
+2026,全行业,全部,15.78,预测,DIGITIMES Research（倒推）,https://www.digitimes.com.tw/about_us/article.asp?news_key=1150032,用 2027 年各家 ÷ (1 + 年增率) 算出；英伟达 7.70、谷歌 3.42、亚马逊 1.48、华为 1.20
+2027,全行业,全部,25.951,预测,DIGITIMES Research,https://www.digitimes.com.tw/about_us/article.asp?news_key=1150032,高端云端 AI 加速器；ASIC 合计 15.262
+2026,谷歌 TPU 系,全部,3.42,预测,DIGITIMES Research（倒推）,https://www.digitimes.com.tw/about_us/article.asp?news_key=1150032,用 2027 年 800.9 万 ÷ 2.34 算出；2026-09-30
+2026,亚马逊,全部,1.48,预测,DIGITIMES Research（倒推）,https://www.digitimes.com.tw/about_us/article.asp?news_key=1150032,用 2027 年 255 万 ÷ 1.719 算出
+2026,华为,全部,1.20,预测,DIGITIMES Research（倒推）,https://www.digitimes.com.tw/about_us/article.asp?news_key=1150032,用 2027 年 210 万 ÷ 1.75 算出

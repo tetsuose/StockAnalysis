@@ -11,6 +11,7 @@ uv run stockanalysis implied-price NVDA MU SNDK
                                           不变倍数下的隐含股价（派生输出）→ reports/supplychain/implied_price.md
 uv run stockanalysis supply-model
                                           英伟达 2027 年供给的第一性原理模型 → reports/supplychain/NVDA_supply_model.md
+uv run stockanalysis reconcile            AI 加速器出货、HBM、CoWoS、载板逐层核对 → reports/supplychain/reconcile.md
 uv run stockanalysis template --demand-growth 0.5
                                           英伟达联动模板：需求、供给、分配 → 颗数 → 利润 → reports/supplychain/NVDA_template.md
 """
@@ -159,6 +160,8 @@ def main() -> None:
     t.add_argument("--out", type=Path, default=SUPPLYCHAIN_REPORTS)
     smp = sub.add_parser("supply-model", help="英伟达 2027 年供给的第一性原理模型（区间抽样）")
     smp.add_argument("--out", type=Path, default=SUPPLYCHAIN_REPORTS)
+    rcp = sub.add_parser("reconcile", help="AI 加速器出货、HBM、CoWoS、载板按买家逐层核对（2024–2027）")
+    rcp.add_argument("--out", type=Path, default=SUPPLYCHAIN_REPORTS)
     ip = sub.add_parser("implied-price", help="不变倍数下的隐含股价（派生输出，单独报告）")
     ip.add_argument("tickers", nargs="*", default=list(REPORTABLE))
     ip.add_argument("--out", type=Path, default=SUPPLYCHAIN_REPORTS)
@@ -230,6 +233,18 @@ def main() -> None:
         md.write_text(render_markdown(r))
         print(md)
         for path in write_json(r, args.out / "supply_model"):
+            print(path)
+    elif args.cmd == "reconcile":
+        from .supplychain.reconcile_report import build as rbuild
+        from .supplychain.reconcile_report import render_markdown as rrender
+        from .supplychain.reconcile_report import write_json as rwrite
+
+        r = rbuild()
+        args.out.mkdir(parents=True, exist_ok=True)
+        md = args.out / "reconcile.md"
+        md.write_text(rrender(r))
+        print(md)
+        for path in rwrite(r, args.out / "supply_model"):
             print(path)
     elif args.cmd == "template":
         print(template(args))

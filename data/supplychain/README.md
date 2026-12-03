@@ -13,6 +13,22 @@
 | `nvda.toml` | 英伟达 2028 财年：需求、供给、分产品价格、成本、利润；`[capacity]` 是联动模板用的公开产能 |
 | `memory.toml` | 美光、闪迪 2027 年季度路径，以及共用的 DRAM/NAND 价格路径和行业 HBM |
 | `amd.toml` | AMD 占位：定价输入没有核验，引擎拒绝演算 |
+| `nvda_supply_model.toml` | 英伟达 2027 年第一性原理供给模型的变量（低 / 中 / 高） |
+| `allocation_*.csv` | CoWoS、HBM、载板、出货颗数按买家的历年分配（原始记录，每行带分析师、媒体、链接、日期） |
+| `allocation_shares.csv`、`backtest_history.csv` | 供给模型页面用的份额表和回测表 |
+
+### 逐层核对（`stockanalysis reconcile`）
+
+| 文件 | 内容 |
+|---|---|
+| `chip_content.csv` | 每颗芯片的 HBM 容量、每片 CoWoS 封装位置数和封装良率（Epoch）、载板面积 |
+| `chip_mix.csv` | 每个买家每年的芯片结构（权重）：历史用 Epoch 出货，未来用机构拆分或公司计划 |
+| `units_by_family.csv` | 出货颗数：Epoch 历史（含 2026 年部分年份）和各机构对 2026、2027 年的预测 |
+| `epoch_components.csv` | Epoch 按消耗季度记的 CoWoS 片数和 HBM 金额；`hbm_gb_m` = HBM 金额 ÷ Epoch 自己的单价（HBM2E 12.5、HBM3/3E 15 美元/GB），是推算 |
+| `topdown.csv` | 自上而下的数：全行业 HBM 位元 × 买家份额（十亿 Gb）、按买家的 CoWoS 片数（千片）；`accel_share` 是用在加速器上的比例 |
+| `reconcile_evidence.csv` | 解释差额用的旁证：英伟达库存（XBRL）、减值、中国囤货、载板厂份额 |
+
+这些 CSV 不走 `sources.toml` 的核验状态，每行自带来源和链接；只在搜索摘要里看到的数在 note 里写明。
 
 ## 每条输入的字段
 

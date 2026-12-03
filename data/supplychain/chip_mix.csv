@@ -1,0 +1,53 @@
+year,buyer,chip,weight,basis
+2024,英伟达,H100,2.148,Epoch 出货；Hopper 2.685 里按 Epoch 的季度容量（80→114 GB）折成 H200 约 20%
+2024,英伟达,H200,0.537,同上
+2024,英伟达,H20,0.945,Epoch 出货
+2024,英伟达,B200,0.201,Epoch 出货
+2024,谷歌 TPU 系,TPU v5e,1.449,Epoch 出货
+2024,谷歌 TPU 系,TPU v5p,0.521,Epoch 出货
+2024,谷歌 TPU 系,TPU v6e,0.215,Epoch 出货
+2024,亚马逊,Trainium1,0.440,Epoch 出货
+2024,亚马逊,Trainium2,0.315,Epoch 出货
+2024,AMD,MI300X,0.326,Epoch 出货
+2024,AMD,MI300A,0.110,Epoch 出货
+2024,AMD,MI250X,0.045,Epoch 出货
+2024,华为,Ascend 910B,0.400,Epoch 出货
+2024,华为,Ascend 910C,0.050,Epoch 出货
+2025,英伟达,H100,0.021,Epoch 出货；2025 年 Hopper 基本是 H200
+2025,英伟达,H200,0.668,同上
+2025,英伟达,H20,0.575,Epoch 出货
+2025,英伟达,B200,1.719,Epoch 出货
+2025,英伟达,B300,1.501,Epoch 出货
+2025,谷歌 TPU 系,TPU v5e,0.096,Epoch 出货
+2025,谷歌 TPU 系,TPU v5p,0.126,Epoch 出货
+2025,谷歌 TPU 系,TPU v6e,2.213,Epoch 出货
+2025,谷歌 TPU 系,TPU v7,0.264,Epoch 出货
+2025,亚马逊,Trainium2,1.075,Epoch 出货
+2025,AMD,MI300X,0.220,Epoch 出货（含 MI308X 0.032）
+2025,AMD,MI300A,0.005,Epoch 出货
+2025,AMD,MI325X,0.091,Epoch 出货
+2025,AMD,MI355X,0.125,Epoch 出货（含 MI350X）
+2025,华为,Ascend 910B,0.200,Epoch 出货
+2025,华为,Ascend 910C,0.600,Epoch 出货
+2026,英伟达,H200,0.119,Epoch 到 10 月的结构
+2026,英伟达,B200,0.737,同上
+2026,英伟达,B300,4.137,同上
+2026,英伟达,R200,0.202,同上
+2026,谷歌 TPU 系,TPU v6e,0.197,Epoch 到第三季度的结构
+2026,谷歌 TPU 系,TPU v7,1.226,同上
+2026,谷歌 TPU 系,TPU 8i,0.040,同上
+2026,亚马逊,Trainium2,0.600,Epoch 上半年的结构；下半年 Trainium3 放量，全年会更偏 Trainium3
+2026,亚马逊,Trainium3,0.095,同上
+2026,AMD,MI300X,0.032,Epoch 上半年的结构
+2026,AMD,MI325X,0.027,同上
+2026,AMD,MI355X,0.167,同上
+2027,英伟达,B300,4.740,公司计划（v4.1 情景）；摩根士丹利认为以 Rubin 为主
+2027,英伟达,R200,2.910,同上
+2027,谷歌 TPU 系,TPU 8i,3.95,摩根士丹利 HBM 拆分倒推：v8i 91 亿 Gb ÷ 288 GB
+2027,谷歌 TPU 系,TPU 8t,3.59,摩根士丹利 HBM 拆分倒推：v8t 62 亿 Gb ÷ 216 GB
+2027,亚马逊,Trainium3,1.0,假设全年都是 Trainium3
+2027,AMD,MI455X,1.0,摩根士丹利
+2027,AMD,MI450,0.5,摩根士丹利
+2026,微软,Maia 200,1,假设全是 Maia 200
+2026,Meta,MTIA 300,1,假设全是 MTIA 300（MTIA 400 是 288 GB，按 300 计偏低）
+2027,微软,Maia 200,1,Maia 300 规格没公开，按 Maia 200 计

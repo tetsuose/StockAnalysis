@@ -1,0 +1,15 @@
+key,period,value,unit,source,url,note
+nvda_inventory,2024-01-28,5.28,十亿美元,英伟达 10-K（XBRL InventoryNet）,https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001045810,原材料 1.72、在制品 1.50、成品 2.06
+nvda_inventory,2025-01-26,10.08,十亿美元,英伟达 10-K（XBRL InventoryNet）,https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001045810,原材料 3.41、在制品 3.40、成品 3.27
+nvda_inventory,2026-01-25,21.40,十亿美元,英伟达 10-K（XBRL InventoryNet）,https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001045810,原材料 3.81、在制品 8.82、成品 8.77
+nvda_inventory,2026-07-26,31.57,十亿美元,英伟达 10-Q（XBRL InventoryNet）,https://www.sec.gov/Archives/edgar/data/0001045810/000104581026000075/nvda-20260726.htm,原材料 11.34、在制品 13.38、成品 6.86
+nvda_supply_commitments,2026-10-25,390,十亿美元,英伟达 CFO 评论 2026-11-17（经 VLSI Korea）,https://www.vlsi.kr/en/nvidia-supply-commitments-390b-7-facts-en/,增量主要是多年期内存采购；2026-07-26 为 279
+nvda_h20_charge,FY2026 Q1,4.5,十亿美元,英伟达 10-K FY2026,https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/nvda-20260125.htm,H20 多余库存和采购承诺的减值：买了的 HBM 没装进出货的芯片
+amd_mi308_charge,2025 Q2,0.8,十亿美元,AMD（经 TechCrunch，搜索摘要）,https://techcrunch.com/2025/04/16/amd-takes-800m-charge-on-us-license-requirement-for-ai-chips,
+china_stockpile_dec2024,2024-12,7,百万颗 HBM 堆叠,Epoch AI 2026-05-08,https://epoch.ai/latest/introducing-the-ai-chip-components-explorer,三星单月发给中国客户约 700 万颗（约 14 亿美元），出口管制生效前
+china_stockpile_q4_share,2024 Q4,0.38,全行业 HBM 供给的比例,Epoch AI FAQ,https://epoch.ai/data/ai-chip-components-documentation/faq,"其他"买家（主要是中国囤货）；和 Ray Wang"中国约 1%"冲突
+hbm_asp_2024,2024,1.49,美元/Gb,TrendForce（经 EE Times Japan 2025-12-19）,https://eetimes.itmedia.co.jp/ee/articles/2512/19/news054_2.html,约 11.9 美元/GB
+ibiden_load_2026,2026,1.8,倍（相对 2024 年）,揖斐电说明会（经 Wccftech 2026-05-13）,https://wccftech.com/agentic-ai-is-pulling-cpus-back-into-the-spotlight-and-major-suppliers-substrate-order-book-proves-it/,生产负荷指数；2028 年 2.4
+ibiden_nvda_share_2024,2024,1.0,揖斐电在英伟达 AI 载板里的份额,揖斐电社长（经彭博、Taipei Times 2024-12-31）,https://taipeitimes.com/News/biz/archives/2024/12/31/2003829378,"英伟达所有 AI 芯片都用揖斐电的载板"
+unimicron_nvda_share_2026,2026,0.35,欣兴在 Blackwell 载板里的份额,万宝周刊（经济日报 2026-03-31）,https://money.udn.com/money/amp/story/5607/9412054,30%–40%
+kinsus_nvda_share_2026,2026,0.15,景硕在英伟达 GPU 载板里的份额,本国投顾（经济日报 2026-11-04）,https://money.udn.com/money/story/5607/9856792,
