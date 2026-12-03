@@ -680,10 +680,12 @@
         svg.append('line').attr('x1', x(r.pts[0].v)).attr('x2', x(r.pts[1].v)).attr('y1', yPos[i]).attr('y2', yPos[i])
           .style('stroke', 'var(--cds-chart-grid)').attr('stroke-width', 2);
       }
-      r.pts.forEach((q) => {
-        svg.append('path').attr('d', sym(q.tier)).attr('transform', `translate(${x(q.v)},${yPos[i]})`)
+      const close = r.pts.length === 2 && Math.abs(x(r.pts[0].v) - x(r.pts[1].v)) < 10;
+      r.pts.forEach((q, j) => {
+        const cy = yPos[i] + (close ? (j ? 4 : -4) : 0);
+        svg.append('path').attr('d', sym(q.tier)).attr('transform', `translate(${x(q.v)},${cy})`)
           .style('fill', color(q.tier)).style('stroke', 'var(--color-bg)').attr('stroke-width', 2);
-        svg.append('circle').attr('cx', x(q.v)).attr('cy', yPos[i]).attr('r', 11).style('fill', 'transparent').attr('tabindex', 0)
+        svg.append('circle').attr('cx', x(q.v)).attr('cy', cy).attr('r', close ? 6 : 11).style('fill', 'transparent').attr('tabindex', 0)
           .on('pointermove focus', function (ev) {
             const e = ev.clientX != null ? ev : { clientX: el.getBoundingClientRect().left + x(q.v), clientY: this.getBoundingClientRect().top };
             tip.show(e, q.lines.filter(Boolean));
