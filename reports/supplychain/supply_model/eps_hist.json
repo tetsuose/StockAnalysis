@@ -1,0 +1,120 @@
+{
+ "rows": [
+  {
+   "lo": 12.25,
+   "hi": 12.5,
+   "share": 0.0001
+  },
+  {
+   "lo": 12.5,
+   "hi": 12.75,
+   "share": 0.0008
+  },
+  {
+   "lo": 12.75,
+   "hi": 13.0,
+   "share": 0.0022
+  },
+  {
+   "lo": 13.0,
+   "hi": 13.25,
+   "share": 0.006
+  },
+  {
+   "lo": 13.25,
+   "hi": 13.5,
+   "share": 0.0132
+  },
+  {
+   "lo": 13.5,
+   "hi": 13.75,
+   "share": 0.0236
+  },
+  {
+   "lo": 13.75,
+   "hi": 14.0,
+   "share": 0.0403
+  },
+  {
+   "lo": 14.0,
+   "hi": 14.25,
+   "share": 0.0599
+  },
+  {
+   "lo": 14.25,
+   "hi": 14.5,
+   "share": 0.0777
+  },
+  {
+   "lo": 14.5,
+   "hi": 14.75,
+   "share": 0.0917
+  },
+  {
+   "lo": 14.75,
+   "hi": 15.0,
+   "share": 0.1086
+  },
+  {
+   "lo": 15.0,
+   "hi": 15.25,
+   "share": 0.1126
+  },
+  {
+   "lo": 15.25,
+   "hi": 15.5,
+   "share": 0.1147
+  },
+  {
+   "lo": 15.5,
+   "hi": 15.75,
+   "share": 0.0992
+  },
+  {
+   "lo": 15.75,
+   "hi": 16.0,
+   "share": 0.082
+  },
+  {
+   "lo": 16.0,
+   "hi": 16.25,
+   "share": 0.0635
+  },
+  {
+   "lo": 16.25,
+   "hi": 16.5,
+   "share": 0.0435
+  },
+  {
+   "lo": 16.5,
+   "hi": 16.75,
+   "share": 0.029
+  },
+  {
+   "lo": 16.75,
+   "hi": 17.0,
+   "share": 0.0164
+  },
+  {
+   "lo": 17.0,
+   "hi": 17.25,
+   "share": 0.0149
+  }
+ ],
+ "meta": [
+  {
+   "label": "supply_model.py",
+   "value": "\"\"\"英伟达 2027 年供给的第一性原理模型：逻辑晶圆 → CoWoS 封装 → HBM → ABF 载板 → 整机组装。\n\n每个环节 k 算两样东西：\n- 英伟达在这个环节能用的资源 A_k（晶圆片数、HBM 位数、载板数、机柜数）；\n- 每百万颗 B300、Rubin 各用多少资源 c_b、c_r。\n出货颗数：先满足 Rubin，再把剩下的资源给 B300，都不超过公司计划的需求颗数（和 linked.py 的规则相同）。\n\"按计划结构的上限\"：环节 k 最多能支持多少颗 GPU（B300 和 Rubin 按计划的比例），U_k = A_k ÷ (m_b c_b + m_r c_r)。\n\n不确定的变量按三角分布抽样（data/supplychain/nvda_supply_model.toml 的 低 / 中 / 高），\n收入和每股盈利沿用 nvidia.py 的算法，价格和成本取中心值（Rubin 2.0 倍、涨价 15%、成本中档），\n所以结果的分布只反映供给的不确定性。\n\n主要算式：\n- 每片晶圆的晶粒数 = π r² ÷ A − π d ÷ √(2A)（r = 150 mm，d = 300 mm）\n- 良率 = e^(−A·D0)（泊松），有缺陷的晶粒有一部分可以屏蔽后使用：有效良率 = Y + (1 − Y) × 可降级比例\n- 每颗 GPU 两个计算晶粒\n- CoWoS 资源 = (台积电全年 + 封测厂月产 × 12) × 有效比例 × 英伟达份额\n- HBM：总量 = 全行业 × 英伟达份额，两种 GPU 都用（每颗 288 GB）；其中 HBM4 = 总量 × HBM4 比例，只给 Rubin\n- 载板资源 = 全行业 × 英伟达份额；Rubin 每颗用 1.33 个 B300 当量\n- 整机：机柜数 × 72 ÷ 装进机柜的比例\n\"\"\"\n\nfrom __future__ import annotations\n\nimport math\nimport tomllib\nfrom dataclasses import dataclass\nfrom pathlib import Path\n\nimport numpy as np\nimport pandas as pd\n\nfrom .inputs import DATA, Dataset\nfrom .nvidia import Nvidia\n\nMODEL_FILE = DATA / \"nvda_supply_model.toml\"\nKINDS = (\"数据\", \"数据区间\", \"估计\")\nSTAGES = (\"逻辑晶圆（N3，Rubin）\", \"逻辑晶圆（4NP，B300）\", \"CoWoS 封装\", \"HBM 总量\", \"HBM4（Rubin）\",\n          \"ABF 载板\", \"整机组装\")\nWAFER_R, WAFER_D = 150.0, 300.0\n\n\n@dataclass(frozen=True)\nclass Var:\n    key: str\n    label: str\n    stage: str\n    unit: str\n    low: float\n    mode: float\n    high: float\n    kind: str\n    src: tuple[str, ...]\n    as_of: str\n    note: str\n\n\ndef load_vars(path: Path = MODEL_FILE) -> dict[str, Var]:\n    raw = tomllib.loads(path.read_text())\n    return {k: Var(k, v[\"label\"], v[\"stage\"], v[\"unit\"], float(v[\"low\"]), float(v[\"mode\"]), float(v[\"high\"]),\n                   v[\"kind\"], tuple(v[\"src\"]), v[\"as_of\"], v[\"note\"])\n            for k, v in raw[\"vars\"].items()}\n\n\ndef validate_vars(vs: dict[str, Var], sources: dict[str, dict]) -> list[str]:\n    problems = []\n    for v in vs.values():\n        if not v.low <= v.mode <= v.high:\n            problems.append(f\"{v.key}：要求 低 ≤ 中 ≤ 高\")\n        if v.kind not in KINDS:\n            problems.append(f\"{v.key}：kind 只能是 {KINDS}\")\n        if v.kind == \"数据\" and not v.low == v.mode == v.high:\n            problems.append(f\"{v.key}：数据类的低、中、高必须相同\")\n        if v.kind == \"估计\" and \"SM-GUESS\" not in v.src:\n            problems.append(f\"{v.key}：估计类必须引用 SM-GUESS\")\n        problems += [f\"{v.key}：来源 {s} 不在 sources.toml\" for s in v.src if s not in sources]\n        if not v.note:\n            problems.append(f\"{v.key}：缺少 note\")\n    return problems\n\n\n# ------------------------------------------------------------ 物理关系\ndef dies_per_wafer(area_mm2):\n    return math.pi * WAFER_R ** 2 / area_mm2 - math.pi * WAFER_D / np.sqrt(2 * area_mm2)\n\n\ndef effective_yield(area_mm2, d0, salvage):\n    y = np.exp(-area_mm2 / 100 * d0)\n    return y + (1 - y) * salvage\n\n\ndef gpus_per_wafer(area_mm2, d0, salvage):\n    return dies_per_wafer(area_mm2) * effective_yield(area_mm2, d0, salvage) / 2\n\n\ndef stages(x: dict, gb_per_gpu: float) -> dict[str, tuple]:\n    \"\"\"每个环节：(英伟达能用的资源, 每百万颗 B300 用量, 每百万颗 Rubin 用量)。x 的值可以是数或数组。\"\"\"\n    hbm_per_m = gb_per_gpu * 8 / 1000                      # 十亿 Gb / 百万颗\n    gpw_r = gpus_per_wafer(x[\"die_area_mm2\"], x[\"d0_n3\"], x[\"salvage\"])\n    gpw_b = gpus_per_wafer(x[\"die_area_mm2\"], x[\"d0_n4\"], x[\"salvage\"])\n    hbm_total = x[\"hbm_bits\"] * x[\"nvda_hbm_share\"]\n    zero = 0.0 * gpw_r\n    return {\n        \"逻辑晶圆（N3，Rubin）\": (x[\"n3_kwpm_nvda\"] * 12, zero, 1000 / gpw_r),\n        \"逻辑晶圆（4NP，B300）\": (x[\"n4_kwpm_nvda\"] * 12, 1000 / gpw_b, zero),\n        \"CoWoS 封装\": ((x[\"cowos_tsmc_kw\"] + x[\"cowos_osat_kwpm\"] * 12) * x[\"cowos_usable\"] * x[\"nvda_cowos_share\"],\n                      1000 / (x[\"pkg_per_wafer_b300\"] * x[\"pkg_yield\"]),\n                      1000 / (x[\"pkg_per_wafer_rubin\"] * x[\"pkg_yield\"])),\n        \"HBM 总量\": (hbm_total, hbm_per_m + zero, hbm_per_m + zero),\n        \"HBM4（Rubin）\": (hbm_total * x[\"hbm4_share\"], zero, hbm_per_m + zero),\n        \"ABF 载板\": (x[\"abf_supply\"] * x[\"nvda_abf_share\"], 1.0 + zero, x[\"rubin_sub_idx\"] + zero),\n        \"整机组装\": (x[\"racks_k\"] / 1000 * 72 / x[\"rack_frac\"], 1.0 + zero, 1.0 + zero),\n    }\n\n\ndef ship(st: dict, demand_b: float, demand_r: float):\n    \"\"\"先满足 Rubin，再给 B300；都不超过需求。返回 (B300, Rubin)，百万颗。\"\"\"\n    rubin = demand_r\n    for a, cb, cr in st.values():\n        rubin = np.minimum(rubin, np.where(cr > 0, a / np.where(cr > 0, cr, 1), np.inf))\n    b300 = demand_b\n    for a, cb, cr in st.values():\n        left = a - rubin * cr\n        b300 = np.minimum(b300, np.where(cb > 0, left / np.where(cb > 0, cb, 1), np.inf))\n    return np.maximum(b300, 0.0), rubin\n\n\ndef ceilings(st: dict, mix_b: float, mix_r: float) -> dict[str, np.ndarray]:\n    \"\"\"按计划结构，每个环节最多支持的 GPU 颗数（百万）。\"\"\"\n    return {k: a / (mix_b * cb + mix_r * cr) for k, (a, cb, cr) in st.items()}\n\n\n# ------------------------------------------------------------ 经济：收入、成本对颗数是线性的\n@dataclass(frozen=True)\nclass Econ:\n    rev_b: float\n    rev_r: float\n    cogs_b: float\n    cogs_r: float\n    uncon_rev: float\n    uncon_cogs: float\n    opex: float\n    other: float\n    tax: float\n    shares: float\n\n    def eps(self, b300, rubin):\n        rev = self.rev_b * b300 + self.rev_r * rubin + self.uncon_rev\n        cogs = self.cogs_b * b300 + self.cogs_r * rubin + self.uncon_cogs\n        return (rev - cogs - self.opex + self.other) * (1 - self.tax) / self.shares\n\n    def revenue(self, b300, rubin):\n        return self.rev_b * b300 + self.rev_r * rubin + self.uncon_rev\n\n\ndef econ(m: Nvidia, rubin_ratio: float | None = None, price_up: float | None = None,\n         cost_case: str = \"center\") -> Econ:\n    ratio = m.rubin_ratio if rubin_ratio is None else rubin_ratio\n    price = 1 + (m.price_up if price_up is None else price_up)\n    asp_r = m.asp_b300 * ratio\n    ub = m.unit_cost(\"B300\", m.asp_b300, cost_case)\n    ur = m.unit_cost(\"Rubin\", asp_r, cost_case)\n    return Econ(rev_b=m.asp_b300 * price / m.compute_frac, rev_r=asp_r * price / m.compute_frac,\n                cogs_b=ub.base + ub.delta, cogs_r=ur.base + ur.delta,\n                uncon_rev=m.uncon, uncon_cogs=(1 - m.gm_a) * m.uncon,\n                opex=m.opex, other=m.other_inc, tax=m.tax, shares=m.shares)\n\n\n# ------------------------------------------------------------ 模拟\n@dataclass\nclass Simulation:\n    vars: dict[str, Var]\n    draws: pd.DataFrame          # 每次抽样的输入\n    ceil: pd.DataFrame           # 每个环节的上限（按计划结构）\n    out: pd.DataFrame            # 出货、收入、每股盈利、最紧的环节\n    mode_case: dict              # 所有变量取\"中\"时的结果\n    demand_b: float\n    demand_r: float\n    econ: Econ\n\n    @property\n    def demand_total(self) -> float:\n        return self.demand_b + self.demand_r\n\n\nclass SupplyModel:\n    def __init__(self, ds: Dataset, vars: dict[str, Var] | None = None):\n        self.ds = ds\n        self.m = Nvidia(ds)\n        self.vars = vars or load_vars()\n        self.gb = self.m.hbm_gb_b300\n        if self.m.hbm_gb_rubin != self.gb:\n            raise ValueError(\"模型假设 B300 和 Rubin 每颗 HBM 容量相同\")\n\n    @property\n    def demand(self) -> tuple[float, float]:\n        return self.m.plan_b300, self.m.plan_rubin\n\n    def evaluate(self, x: dict) -> dict:\n        \"\"\"一组输入（数或数组）→ 各环节上限、出货、收入、每股盈利。\"\"\"\n        db, dr = self.demand\n        st = stages(x, self.gb)\n        ce = ceilings(st, db / (db + dr), dr / (db + dr))\n        b300, rubin = ship(st, db, dr)\n        e = econ(self.m)\n        keys = list(ce)\n        stack = np.stack([np.broadcast_to(ce[k], np.shape(b300)) for k in keys])\n        return {\"ceil\": ce, \"b300\": b300, \"rubin\": rubin, \"units\": b300 + rubin,\n                \"rev\": e.revenue(b300, rubin), \"eps\": e.eps(b300, rubin),\n                \"binding\": np.array(keys, dtype=object)[np.argmin(stack, axis=0)],\n                \"overall\": np.min(stack, axis=0)}\n\n    def mode_inputs(self) -> dict[str, float]:\n        return {k: v.mode for k, v in self.vars.items()}\n\n    def simulate(self, n: int = 20000, seed: int = 20261203) -> Simulation:\n        rng = np.random.default_rng(seed)\n        x = {}\n        for k, v in self.vars.items():\n            x[k] = np.full(n, v.mode) if v.low == v.high else rng.triangular(v.low, v.mode, v.high, n)\n        r = self.evaluate(x)\n        mode = self.evaluate(self.mode_inputs())\n        db, dr = self.demand\n        out = pd.DataFrame({\"b300\": r[\"b300\"], \"rubin\": r[\"rubin\"], \"units\": r[\"units\"], \"rev\": r[\"rev\"],\n                            \"eps\": r[\"eps\"], \"binding\": r[\"binding\"], \"overall\": r[\"overall\"]})\n        out[\"demand_met\"] = out[\"units\"] >= db + dr - 1e-9\n        mode_case = {k: np.asarray(v).item() for k, v in mode.items() if k != \"ceil\"}\n        mode_case[\"ceil\"] = {k: float(v) for k, v in mode[\"ceil\"].items()}\n        return Simulation(self.vars, pd.DataFrame(x), pd.DataFrame(r[\"ceil\"]), out, mode_case,\n                          db, dr, econ(self.m))\n\n    def tornado(self) -> pd.DataFrame:\n        \"\"\"其他变量取\"中\"，一个变量取低 / 高时的每股盈利和出货颗数。按每股盈利的摆动排序。\"\"\"\n        base = self.mode_inputs()\n        b = self.evaluate(base)\n        rows = []\n        for k, v in self.vars.items():\n            if v.low == v.high:\n                continue\n            lo = self.evaluate(base | {k: v.low})\n            hi = self.evaluate(base | {k: v.high})\n            rows.append({\"key\": k, \"label\": v.label, \"stage\": v.stage, \"kind\": v.kind,\n                         \"eps_low\": float(lo[\"eps\"]), \"eps_high\": float(hi[\"eps\"]),\n                         \"units_low\": float(lo[\"units\"]), \"units_high\": float(hi[\"units\"]),\n                         \"swing\": abs(float(hi[\"eps\"]) - float(lo[\"eps\"]))})\n        t = pd.DataFrame(rows).sort_values(\"swing\", ascending=False).reset_index(drop=True)\n        t.attrs[\"base_eps\"] = float(b[\"eps\"])\n        t.attrs[\"base_units\"] = float(b[\"units\"])\n        return t\n\n\ndef summarize(sim: Simulation) -> dict:\n    \"\"\"页面和报告用的汇总（纯 Python 类型，可直接转成 JSON）。\"\"\"\n    q = lambda s: {p: float(np.percentile(s, p)) for p in (10, 50, 90)}  # noqa: E731\n    ceil = {k: q(sim.ceil[k]) | {\"mode\": sim.mode_case[\"ceil\"][k]} for k in sim.ceil.columns}\n    bind = sim.out[\"binding\"].where(sim.out[\"overall\"] < sim.demand_total, \"需求（供给都够）\")\n    share = bind.value_counts(normalize=True)\n    return {\n        \"n\": len(sim.out),\n        \"demand\": {\"b300\": sim.demand_b, \"rubin\": sim.demand_r, \"total\": sim.demand_total},\n        \"ceil\": ceil,\n        \"overall\": q(sim.out[\"overall\"]),\n        \"units\": q(sim.out[\"units\"]),\n        \"rev\": q(sim.out[\"rev\"]),\n        \"eps\": q(sim.out[\"eps\"]),\n        \"eps_full_demand\": float(sim.econ.eps(sim.demand_b, sim.demand_r)),\n        \"demand_met_share\": float(sim.out[\"demand_met\"].mean()),\n        \"binding_share\": {str(k): float(v) for k, v in share.items()},\n        \"mode_case\": {\"units\": float(sim.mode_case[\"units\"]), \"eps\": float(sim.mode_case[\"eps\"]),\n                      \"rev\": float(sim.mode_case[\"rev\"]), \"binding\": str(sim.mode_case[\"binding\"]),\n                      \"b300\": float(sim.mode_case[\"b300\"]), \"rubin\": float(sim.mode_case[\"rubin\"])},\n        \"eps_hist\": _hist(sim.out[\"eps\"].to_numpy()),\n    }\n\n\ndef _hist(x: np.ndarray, width: float = 0.25) -> list[dict]:\n    lo, hi = math.floor(x.min() / width) * width, math.ceil(x.max() / width) * width\n    edges = np.arange(lo, hi + width / 2, width)\n    counts, edges = np.histogram(x, bins=edges)\n    return [{\"lo\": float(a), \"hi\": float(b), \"share\": float(c / len(x))} for a, b, c in zip(edges[:-1], edges[1:], counts)]\n",
+   "type": "code",
+   "lang": "python"
+  },
+  {
+   "label": "输入",
+   "value": "data/supplychain/nvda_supply_model.toml（低 / 中 / 高）；data/supplychain/nvda.toml（需求颗数、单价、成本）"
+  },
+  {
+   "label": "抽样",
+   "value": "三角分布，2 万次，随机种子 20261203"
+  }
+ ]
+}

@@ -44,6 +44,7 @@ uv run stockanalysis forecast # 净利润样本外预测检验 → reports/earni
 ```bash
 uv run stockanalysis supplychain NVDA MU SNDK   # → reports/supplychain/<TICKER>.md，不涉及股价
 uv run stockanalysis template --demand-growth 0.5   # 英伟达联动模板：改需求或产能，看颗数、收入、利润 → reports/supplychain/NVDA_template.md
+uv run stockanalysis supply-model                   # 英伟达 2027 年供给的第一性原理模型（区间抽样）→ reports/supplychain/NVDA_supply_model.md
 uv run stockanalysis implied-price              # 可选派生：倍数不变时的隐含股价 → reports/supplychain/implied_price.md
 ```
 
