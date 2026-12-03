@@ -1,0 +1,11 @@
+year,entity,metric,value,unit,analyst,outlet,url,published,type,note
+2027,total,demand,48.618,bn Gb,Morgan Stanley,ChosunBiz via Xenospectrum,https://xenospectrum.com/en/nvidia-hbm-demand-supply-commitments/,2026-08-05,forecast,GPU + ASIC
+2027,NVIDIA,demand,18.125,bn Gb,Morgan Stanley,ChosunBiz via Xenospectrum,https://xenospectrum.com/en/nvidia-hbm-demand-supply-commitments/,2026-08-05,forecast,37.3%
+2027,Google,demand,17.507,bn Gb,Morgan Stanley,ChosunBiz via Xenospectrum,https://xenospectrum.com/en/nvidia-hbm-demand-supply-commitments/,2026-08-05,forecast,36.0%; TPU v8i 9.1 v8t 6.2 v9 1.8
+2027,AMD,demand,5.9,bn Gb,Morgan Stanley,ChosunBiz via Xenospectrum,https://xenospectrum.com/en/nvidia-hbm-demand-supply-commitments/,2026-08-05,forecast,12.1%
+2027,total,production,43.0,bn Gb,Morgan Stanley,cnyes,https://hao.cnyes.com/post/259545,2026-07-17,forecast,printed 5.38 "trillion Gb" read as bn GB x 8; demand 44.9; TSV capacity 610k wpm; yield 70%
+2027,total,shipments,39.2,bn Gb,Hana Securities,VLSI Korea,https://www.vlsi.kr/en/daily-silicon-2026-11-14-en/,2026-11-14,forecast,demand about 44
+2027,NVIDIA/Google/AMD/AWS/others,demand share,36/35/16/5/8,%,Morgan Stanley,Jinse Finance via AICoin,https://www.aicoin.com/en/news-flash/3180599,2026-11-10,forecast,latest version
+2024,NVIDIA/Google/AMD/AWS/others,demand share,61/12/11/7/9,%,TrendForce (Ellie Wang FMS 2025),FMS proceedings,https://files.futurememorystorage.com/proceedings/2025/20250805_BMKT-102-1_Ellie-Wang.pdf,2025-08-05,estimate of past year,snippet only
+2025,NVIDIA/AMD/Google/AWS/others,demand share,68/10/9/8/5,%,TrendForce (Ellie Wang FMS 2025),FMS proceedings,https://files.futurememorystorage.com/proceedings/2025/20250805_BMKT-102-1_Ellie-Wang.pdf,2025-08-05,forecast,snippet only
+2025,NVIDIA,share of HBM consumption Q4,0.75,share,Epoch AI,Epoch blog,https://epoch.ai/blog/introducing-the-ai-chip-components-explorer,2026-05-08,estimate of past year,read off a chart; Q1 2024 about 45%

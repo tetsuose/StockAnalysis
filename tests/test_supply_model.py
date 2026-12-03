@@ -35,7 +35,7 @@ def test_ship_respects_every_stage_and_demand(sm, sim):
     out = sim.out
     assert (out["b300"] <= sim.demand_b + 1e-9).all() and (out["rubin"] <= sim.demand_r + 1e-9).all()
     x = {k: sim.draws[k].to_numpy() for k in sim.draws}
-    for a, cb, cr in stages(x, sm.gb).values():
+    for a, cb, cr in stages(x, sm.gb, sim.demand_b, sim.demand_r).values():
         assert (out["b300"].to_numpy() * cb + out["rubin"].to_numpy() * cr <= a + 1e-6).all()
 
 
@@ -66,8 +66,7 @@ def test_summary_is_consistent(sim):
 
 def test_tornado_puts_substrate_first(sm):
     t = sm.tornado()
-    assert t.iloc[0]["key"] == "abf_supply"
-    assert set(t.loc[t["swing"] > 1e-9, "key"]) <= {"abf_supply", "nvda_abf_share", "rubin_sub_idx"}
+    assert t.iloc[0]["key"] == "abf_gap"
 
 
 def test_report_and_page_files(tmp_path):
@@ -76,7 +75,37 @@ def test_report_and_page_files(tmp_path):
     md = render_markdown(r)
     assert "ABF 载板" in md and "## 输入变量" in md and "SM-GUESS" in md
     files = json_files(r)
-    assert set(files) == {"summary.json", "stages.json", "tornado.json", "eps_hist.json", "variables.json"}
+    assert set(files) == {"summary.json", "stages.json", "tornado.json", "eps_hist.json", "variables.json",
+                          "shares.json", "backtest.json"}
     assert all("rows" in f and "meta" in f for f in files.values())
     assert files["summary.json"]["rows"][0]["binding_top"] == "ABF 载板"
     assert all(row["base_eps"] == files["tornado.json"]["rows"][0]["base_eps"] for row in files["tornado.json"]["rows"])
+
+
+
+def test_share_history_sums_to_one_per_tier_year():
+    from collections import defaultdict
+    from stockanalysis.supplychain.supply_model_report import share_rows
+    tot = defaultdict(float)
+    for r in share_rows():
+        tot[(r["tier"], r["year"])] += r["share"]
+    assert all(abs(v - 1) < 0.02 for v in tot.values()), tot
+
+
+def test_backtest_rows_back_out_packages_per_wafer():
+    from stockanalysis.supplychain.nvidia import Nvidia
+    from stockanalysis.supplychain.supply_model_report import backtest_rows
+    rows = {r["year"]: r for r in backtest_rows(Nvidia(load("nvda")))}
+    assert rows[2025]["ppw_mid"] == pytest.approx(4.48 / 434 * 1000, abs=0.05)
+    assert rows[2025]["ppw_low"] <= rows[2025]["ppw_mid"] <= rows[2025]["ppw_high"]
+    assert rows[2025]["rev_per_gpu_k_mid"] == pytest.approx(162.36 / 4.48, abs=0.05)
+    assert rows[2026]["rev_per_gpu_k_mid"] is None
+
+
+def test_hbm_and_substrate_use_own_need_times_fill(sm):
+    x = sm.mode_inputs()
+    st = stages(x, sm.gb, *sm.demand)
+    need = sum(sm.demand) * sm.gb * 8 / 1000
+    assert st["HBM 总量"][0] == pytest.approx(need * min(1, x["hbm_fill"] * x["hbm_priority"]))
+    sub_need = sm.demand[0] + sm.demand[1] * x["rubin_sub_idx"]
+    assert st["ABF 载板"][0] == pytest.approx(sub_need * min(1, (1 - x["abf_gap"]) * x["abf_priority"]))

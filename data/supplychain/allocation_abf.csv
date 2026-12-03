@@ -1,0 +1,8 @@
+year,entity,metric,value,unit,analyst,outlet,url,published,type,note
+2027,total ABF,demand above supply,0.093,share,Morgan Stanley,Economic Daily News,https://money.udn.com/money/story/5607/9818566,2026-10-16,forecast,earlier 6.2%; 2028 13.7%; NVIDIA demand roughly stable; ASIC CPU networking China rising
+2027,total ABF,demand above supply,0.21,share,Goldman Sachs,Economic Daily News,https://money.udn.com/money/story/5607/9309336,2026-02-05,forecast,2H26 10% 2028 42%
+2027,total ABF,demand above supply,0.34,share,Goldman Sachs,Economic Daily News,https://money.udn.com/money/story/5607/9761579,2026-09-17,forecast,2H26 14% 2028 51%; laminator deliveries pushed to 2031
+2027,total ABF,demand above supply,0.20,share,Counterpoint,Counterpoint,https://counterpointresearch.com/de/reports/From-T-Glass-Crisis-Capacity-Erosion-The-Multi-Year-Substrate-Shortage,2026-03-11,forecast,T-glass gap 10%+ in 2026
+2027,total ABF,demand above supply,0.22,share,unnamed Taiwanese investment advisory,Economic Daily News,https://udn.com/news/story/7251/9650547,2026-07-25,forecast,2026 1-2% oversupply; 2028 29%; Rubin needs ~71% more substrate area and layers than Blackwell
+2027,NVIDIA dedicated,capacity start,,,NVIDIA,Supply Chain Dive,https://supplychaindive.com/news/nvidia-forges-supplier-agreements-to-expand-capacity-for-ai/872780,2026-10-21,company plan,Ibiden/SEMCO/Unimicron 2.5x over three years; Unimicron from Q2 2027 full mid-2028; Ibiden from Q1 2028
+2027,NVIDIA dedicated,capacity start,,,NVIDIA,XenoSpectrum,https://xenospectrum.com/en/nvidia-substrate-packaging-capacity/,2026-11-17,company plan,Kinsus >3.5x from H2 2027; SEMCO full-scale 2029

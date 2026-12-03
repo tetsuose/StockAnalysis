@@ -1,0 +1,65 @@
+{
+ "rows": [
+  {
+   "year": 2024,
+   "fiscal_year": "FY2025",
+   "wafers_k": 204.0,
+   "units_m": 3.83,
+   "ppw_low": 14.2,
+   "ppw_mid": 18.8,
+   "ppw_high": 25.0,
+   "compute_rev_bn": 102.2,
+   "rev_per_gpu_k_low": 22.1,
+   "rev_per_gpu_k_mid": 26.7,
+   "rev_per_gpu_k_high": 32.3,
+   "model_ppw_b300": 10.0,
+   "v41_asp_b300_k": 50.65,
+   "basis": "摩根士丹利全年需求 37 万片 × 英伟达 50%–60%；出货：Epoch AI",
+   "note": "Hopper 为主（CoWoS-S），B200 只有 20 万颗"
+  },
+  {
+   "year": 2025,
+   "fiscal_year": "FY2026",
+   "wafers_k": 434.0,
+   "units_m": 4.48,
+   "ppw_low": 8.4,
+   "ppw_mid": 10.3,
+   "ppw_high": 12.9,
+   "compute_rev_bn": 162.36,
+   "rev_per_gpu_k_low": 30.4,
+   "rev_per_gpu_k_mid": 36.2,
+   "rev_per_gpu_k_high": 43.2,
+   "model_ppw_b300": 10.0,
+   "v41_asp_b300_k": 50.65,
+   "basis": "摩根士丹利全年 68.9 万片 × 英伟达 60%–65%；出货：Epoch AI",
+   "note": "Blackwell 占 72%"
+  },
+  {
+   "year": 2026,
+   "fiscal_year": "FY2027",
+   "wafers_k": 650.0,
+   "units_m": 5.4,
+   "ppw_low": 7.4,
+   "ppw_mid": 8.3,
+   "ppw_high": 10.2,
+   "compute_rev_bn": null,
+   "rev_per_gpu_k_low": null,
+   "rev_per_gpu_k_mid": null,
+   "rev_per_gpu_k_high": null,
+   "model_ppw_b300": 10.0,
+   "v41_asp_b300_k": 50.65,
+   "basis": "CoWoS-L 约 65 万片（由摩根士丹利 2027 年 +40% 反推）；出货：Epoch 部分年 5.19 / 摩根士丹利 5.4",
+   "note": "部分年和预测；Blackwell 为主"
+  }
+ ],
+ "meta": [
+  {
+   "label": "输入",
+   "value": "data/supplychain/backtest_history.csv（CoWoS 片数：券商估计；出货：Epoch AI；算力收入：英伟达 10-K 的 XBRL 平台拆分）"
+  },
+  {
+   "label": "算法",
+   "value": "每片颗数 = 出货 ÷ CoWoS 片数（低 = 出货低 ÷ 片数高）；每颗收入 = 算力收入 ÷ 出货"
+  }
+ ]
+}
