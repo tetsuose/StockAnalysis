@@ -1,0 +1,437 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="freeform">
+<style>
+  /* 布局：一列从上往下读——一个数和一句结论，三张图各配一句话，然后是算法链条和输入表 */
+  .sm { display: grid; gap: var(--cds-gap-xl); max-width: 920px; }
+  .sm h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: 0; text-wrap: balance; }
+  .sm p { margin: 0; line-height: 1.65; max-width: 68ch; }
+  .sm-muted { color: var(--color-fg-muted); }
+  .sm-section { display: grid; gap: var(--cds-gap-md); min-width: 0; }
+  .sm-hero { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--cds-gap-sm) var(--cds-gap-lg); }
+  .sm-big { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: 3.2rem; line-height: 1; }
+  .sm-hero-label { display: grid; gap: 2px; font-size: var(--cds-font-size-body); }
+  .sm-lede b, .sm-num { font-variant-numeric: tabular-nums; font-weight: var(--cds-font-weight-medium); }
+  .sm-chart { position: relative; min-height: 220px; width: 100%; }
+  .sm-chart svg { display: block; overflow: visible; }
+  .sm-chart text { font-family: var(--font-anthropic-sans); fill: var(--cds-text-secondary); font-size: 12px; }
+  .sm-chart .sm-label { fill: var(--color-fg); font-size: 13px; }
+  .sm-chart .sm-value { fill: var(--color-fg); font-variant-numeric: tabular-nums; }
+  .sm-chart .sm-ref-label { fill: var(--color-fg-muted); font-size: 12px; }
+  .sm-tip { position: absolute; pointer-events: none; z-index: 3; background: var(--cds-surface-popover);
+            border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius);
+            padding: 8px 10px; font-size: var(--cds-font-size-caption); line-height: 1.5; max-width: 280px; }
+  .sm-tip strong { font-size: var(--cds-font-size-body); font-variant-numeric: tabular-nums; }
+  .sm-tip .sm-tip-sub { color: var(--cds-text-secondary); }
+  .sm-legend { display: flex; flex-wrap: wrap; gap: var(--cds-gap-md); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+  .sm-legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .sm-key { width: 14px; height: 10px; border-radius: 2px; display: inline-block; }
+  .sm-chain { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--cds-gap-sm); }
+  .sm-step { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius);
+             padding: var(--cds-pad-md); display: grid; gap: 6px; align-content: start; min-width: 0; }
+  .sm-step h3 { margin: 0; font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); }
+  .sm-step p { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); line-height: 1.55; }
+  .sm-step .sm-tag { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+  .sm-step.is-binding { border-color: var(--cds-chart-status-critical); }
+  .sm-step.is-binding .sm-tag { color: var(--color-fg); font-weight: var(--cds-font-weight-medium); }
+  .sm-tablewrap { overflow-x: auto; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); }
+  .sm table { border-collapse: collapse; width: 100%; font-size: var(--cds-font-size-caption); }
+  .sm th, .sm td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--color-border-line); vertical-align: top; }
+  .sm th { color: var(--color-fg-muted); font-weight: var(--cds-font-weight-medium); white-space: nowrap; }
+  .sm td.sm-n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .sm th.sm-n { text-align: right; }
+  .sm td.sm-note { min-width: 260px; color: var(--color-fg-muted); line-height: 1.5; }
+  .sm tbody tr:last-child td { border-bottom: 0; }
+  .sm-chip { display: inline-block; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--color-border-line); white-space: nowrap; }
+  .sm-chip.is-guess { border-style: dashed; }
+  .sm details { border-top: 1px solid var(--color-border-line); padding-top: var(--cds-pad-md); }
+  .sm summary { cursor: pointer; font-weight: var(--cds-font-weight-medium); }
+  .sm details ul { margin: var(--cds-gap-sm) 0 0; padding-left: 1.2em; display: grid; gap: 6px; line-height: 1.6; max-width: 70ch; }
+  @media (max-width: 560px) { .sm-big { font-size: 2.6rem; } }
+</style>
+
+<div class="sm" lang="zh-CN">
+  <section class="sm-section" id="finding">
+    <div class="sm-hero">
+      <span class="sm-big" data-draw="eps50" data-source="summary" data-field="eps_p50" data-row="0">—</span>
+      <span class="sm-hero-label">
+        <span>美元：2028 财年每股盈利的中位数</span>
+        <span class="sm-muted">10% 到 90% 的抽样落在 <span class="sm-num" data-draw="eps10" data-source="summary" data-field="eps_p10" data-row="0">—</span> 到 <span class="sm-num" data-draw="eps90" data-source="summary" data-field="eps_p90" data-row="0">—</span></span>
+      </span>
+    </div>
+    <p class="sm-lede">按公司计划的需求（<b data-draw="demand" data-source="summary" data-field="demand_units" data-row="0">—</b> 百万颗 GPU），最常最先卡住出货的环节是 <b data-draw="top" data-source="summary" data-field="binding_top" data-row="0">—</b>（<b data-draw="topshare" data-source="summary" data-field="binding_top_share" data-row="0">—</b> 的抽样）。出货中位数 <b data-draw="units50" data-source="summary" data-field="units_p50" data-row="0">—</b> 百万颗，是计划的 <b data-draw="fill" data-source="summary" data-field="fill_p50" data-row="0">—</b>；每股盈利中位数<span data-draw="cmp">—</span>一致预期 <b data-draw="cons" data-source="summary" data-field="consensus_eps" data-row="0">—</b>。</p>
+    <p class="sm-muted">模型从晶圆、封装、内存、载板到整机，逐个环节算英伟达 2027 年最多能做出多少颗 GPU。找不到数据的变量给一个低、中、高区间，抽样 2 万次。价格和成本固定在中间值，所以这里的分布只反映供给的不确定性。不构成投资建议。</p>
+  </section>
+
+  <section class="sm-section" id="ceilings">
+    <h2>各环节最多能支持多少颗 GPU</h2>
+    <p class="sm-muted">每条横线是 10% 到 90% 的抽样范围，圆点是中位数，按计划的 B300 和 Rubin 比例折算成颗数。竖线是公司计划的需求。横线落在竖线左边的环节会卡住出货。</p>
+    <div class="sm-chart dash-skeleton" data-draw="ceil" data-source="stages summary" role="img" aria-label="各环节能支持的 GPU 颗数和公司计划需求"></div>
+  </section>
+
+  <section class="sm-section" id="sensitivity">
+    <h2>只改一个变量，每股盈利怎么变</h2>
+    <p class="sm-muted">其他变量都取中间值，只让一个变量取它的低值或高值。图里只列出能改变结果的变量。</p>
+    <div class="sm-legend" aria-hidden="true">
+      <span><i class="sm-key" data-key="1"></i>变量取低值</span>
+      <span><i class="sm-key" data-key="0"></i>变量取高值</span>
+    </div>
+    <div class="sm-chart dash-skeleton" data-draw="tornado" data-source="tornado" role="img" aria-label="单个变量取低值或高值时的每股盈利"></div>
+    <p class="sm-muted">下面这些变量单独取低值或高值时，结果完全不变，因为载板先卡住了：<span data-draw="flat" data-source="tornado" data-field="label">—</span>。</p>
+  </section>
+
+  <section class="sm-section" id="distribution">
+    <h2>2028 财年每股盈利的分布</h2>
+    <p class="sm-muted">每根柱子是一段每股盈利区间里抽样的占比。参照线：原来的供应链情景中心、分析师一致预期，以及需求全部满足时的每股盈利。</p>
+    <div class="sm-chart dash-skeleton" data-draw="hist" data-source="eps_hist summary" role="img" aria-label="每股盈利的抽样分布和参照线"></div>
+  </section>
+
+  <section class="sm-section" id="chain">
+    <h2>怎么算：五个环节，取最小的那个</h2>
+    <p class="sm-muted">每个环节算两样东西：英伟达能用的资源，和每颗 GPU 用掉多少。出货时先满足 Rubin，再把剩下的给 B300，都不超过计划需求。</p>
+    <div class="sm-chain">
+      <div class="sm-step" data-stage="逻辑晶圆（N3，Rubin） 逻辑晶圆（4NP，B300）">
+        <span class="sm-tag">1 · 逻辑晶圆</span>
+        <h3>每片晶圆切出几颗好晶粒</h3>
+        <p>晶粒数 = πr²÷A − πd÷√(2A)；良率 = e^(−A·D0)，再加上屏蔽缺陷后能用的一部分；每颗 GPU 两个晶粒。Rubin 用 N3，B300 用 4NP。</p>
+      </div>
+      <div class="sm-step" data-stage="CoWoS 封装">
+        <span class="sm-tag">2 · CoWoS 封装</span>
+        <h3>把晶粒和内存装在一块中介层上</h3>
+        <p>（台积电全年 + 封测厂）× 有效比例 × 英伟达份额 × 每片封装颗数 × 良率。</p>
+      </div>
+      <div class="sm-step" data-stage="HBM 总量 HBM4（Rubin）">
+        <span class="sm-tag">3 · HBM</span>
+        <h3>每颗 GPU 配 288 GB</h3>
+        <p>全行业出货 × 英伟达份额 ÷ 每颗用量；其中 HBM4 只能给 Rubin。</p>
+      </div>
+      <div class="sm-step" data-stage="ABF 载板">
+        <span class="sm-tag">4 · ABF 载板</span>
+        <h3>封装底下的多层基板</h3>
+        <p>全行业 AI 载板 × 英伟达份额；Rubin 面积更大，每颗约用 1.33 个 B300 的量。上游的 T-glass 玻纤布也算在这里。</p>
+      </div>
+      <div class="sm-step" data-stage="整机组装">
+        <span class="sm-tag">5 · 整机</span>
+        <h3>装进 NVL72 机柜</h3>
+        <p>机柜数 × 72 ÷ 装进机柜的比例；其余是 8 卡服务器，视为不受限。</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="sm-section" id="inputs">
+    <h2>输入：哪些是数据，哪些是估计</h2>
+    <p class="sm-muted">"数据区间"的两端或中间来自具名来源；"估计"找不到数据支撑，是按第一性原理给的区间，理由写在最后一列。</p>
+    <div class="sm-tablewrap">
+      <table data-source="variables" data-row-key="label">
+        <thead>
+          <tr>
+            <th data-field="stage">环节</th>
+            <th data-field="label">变量</th>
+            <th class="sm-n" data-field="low">低</th>
+            <th class="sm-n" data-field="mode">中</th>
+            <th class="sm-n" data-field="high">高</th>
+            <th data-field="unit">单位</th>
+            <th data-field="kind">类型</th>
+            <th data-field="note">依据和理由</th>
+          </tr>
+        </thead>
+        <tbody data-draw="vars"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <details id="limits">
+    <summary>这个模型没有考虑的东西</summary>
+    <ul>
+      <li>价格和成本固定在中间值。供给少的时候价格可能更高，这一块没有建模。</li>
+      <li>英伟达在每个环节的份额是估计。景硕给英伟达的专属载板产能在 2027 年下半年扩大，份额可能偏高。</li>
+      <li>载板没有公开的绝对产能，只能用公开的短缺比例倒推，而这些比例没说是否只算 AI 载板。</li>
+      <li>其他买家（AMD、谷歌、亚马逊等）的需求没有单独建模，体现在英伟达的份额里。</li>
+      <li>数据中心的电力和机房是否到位，属于需求一侧，不在这里。</li>
+      <li>模型没有用历史数据回测过。</li>
+    </ul>
+  </details>
+</div>
+
+<script>
+  window.smFmt = {
+    n2: (v) => (v == null || v === '' || isNaN(+v)) ? '—' : (+v).toFixed(2),
+    pct: (v, d = 1) => (v == null || v === '' || isNaN(+v)) ? '—' : (+v * 100).toFixed(d) + '%',
+    g: (v) => { const x = +v; return Math.abs(x) >= 100 ? d3.format(',')(x) : String(+x.toPrecision(4)); },
+  };
+  window.smSummaryNum = function (name, field, fmt) {
+    dash.draw(name, (el) => {
+      const d = dash.data('summary');
+      if (d.status === 'loading') { el.textContent = '—'; return; }
+      if (d.status !== 'ok' || !d.data.length) { el.textContent = '—'; return; }
+      el.textContent = fmt(d.data[0][field]);
+    });
+  };
+  window.smTip = function (el) {
+    let tip = el.querySelector('.sm-tip');
+    if (!tip) { tip = document.createElement('div'); tip.className = 'sm-tip'; tip.hidden = true; el.appendChild(tip); }
+    return {
+      show(ev, lines) {
+        tip.replaceChildren();
+        lines.forEach((l, i) => {
+          const div = document.createElement('div');
+          if (i === 0) { const s = document.createElement('strong'); s.textContent = l; div.appendChild(s); }
+          else { div.className = 'sm-tip-sub'; div.textContent = l; }
+          tip.appendChild(div);
+        });
+        tip.hidden = false;
+        const box = el.getBoundingClientRect();
+        const x = ev.clientX - box.left, y = ev.clientY - box.top;
+        const w = tip.offsetWidth, h = tip.offsetHeight;
+        tip.style.left = Math.max(0, Math.min(box.width - w, x + 12)) + 'px';
+        tip.style.top = Math.max(0, y - h - 10) + 'px';
+      },
+      hide() { tip.hidden = true; },
+    };
+  };
+  window.smTextWidth = function (svg, texts, cls) {
+    const g = svg.append('g').attr('opacity', 0);
+    let w = 0;
+    texts.forEach((t) => { const n = g.append('text').attr('class', cls || '').text(t).node(); w = Math.max(w, n.getComputedTextLength()); });
+    g.remove();
+    return w;
+  };
+</script>
+
+<script>
+  smSummaryNum('eps50', 'eps_p50', smFmt.n2);
+  smSummaryNum('eps10', 'eps_p10', smFmt.n2);
+  smSummaryNum('eps90', 'eps_p90', smFmt.n2);
+  smSummaryNum('demand', 'demand_units', smFmt.n2);
+  smSummaryNum('top', 'binding_top', (v) => v ?? '—');
+  smSummaryNum('topshare', 'binding_top_share', (v) => smFmt.pct(v));
+  smSummaryNum('units50', 'units_p50', smFmt.n2);
+  smSummaryNum('fill', 'fill_p50', (v) => smFmt.pct(v));
+  smSummaryNum('cons', 'consensus_eps', smFmt.n2);
+  dash.draw('cmp', (el) => {
+    const d = dash.data('summary');
+    if (d.status !== 'ok' || !d.data.length) { el.textContent = '—'; return; }
+    const r = d.data[0];
+    const diff = (+r.eps_p50) - (+r.consensus_eps);
+    el.textContent = Math.abs(diff) < 0.005 ? '等于' : (diff < 0 ? '低于' : '高于');
+  });
+
+  // 图例颜色和"最紧的环节"高亮：只设样式和 class
+  dash.onData(() => {
+    document.querySelectorAll('.sm .sm-key').forEach((k) => { k.style.background = dash.colors[+k.dataset.key] || dash.colors[0]; });
+    const d = dash.data('summary');
+    const top = d.status === 'ok' && d.data.length ? d.data[0].binding_top : null;
+    document.querySelectorAll('.sm .sm-step').forEach((s) => {
+      s.classList.toggle('is-binding', !!top && (s.dataset.stage || '').split(' ').includes(top));
+    });
+  });
+</script>
+
+<script>
+  dash.draw('ceil', (el) => {
+    const st = dash.data('stages'), su = dash.data('summary');
+    if (st.status === 'loading' || su.status === 'loading') return;
+    el.classList.remove('dash-skeleton');
+    if (st.status !== 'ok' || su.status !== 'ok' || !st.data.length) { el.replaceChildren(); el.textContent = st.status === 'error' || su.status === 'error' ? '这张图的数据没有加载出来。' : '—'; return; }
+    const rows = st.data.map((r) => ({ stage: r.stage, p10: +r.p10, p50: +r.p50, p90: +r.p90, bind: +r.binding_share, how: r.how }))
+      .sort((a, b) => a.p50 - b.p50);
+    const demand = +su.data[0].demand_units;
+    el.replaceChildren();
+    const W = Math.max(300, el.clientWidth);
+    const rowH = 34, top = 28, bottom = 30;
+    const H = top + rows.length * rowH + bottom;
+    const svg = d3.select(el).append('svg').attr('width', W).attr('height', H)
+      .attr('role', 'img').attr('aria-label', '各环节能支持的 GPU 颗数：' + rows.map((r) => r.stage + ' 中位数 ' + r.p50.toFixed(2) + ' 百万颗').join('；'));
+    const narrow = W < 520;
+    const labelW = narrow ? 0 : smTextWidth(svg, rows.map((r) => r.stage), 'sm-label') + 14;
+    const valueW = smTextWidth(svg, ['24.00'], 'sm-value') + 10;
+    const x0 = labelW, x1 = W - valueW;
+    const xmax = d3.max(rows, (r) => r.p90) * 1.04;
+    const x = d3.scaleLinear().domain([0, xmax]).range([x0, x1]).nice();
+    const y = (i) => top + i * rowH + rowH / 2 + (narrow ? 6 : 0);
+    const ticks = x.ticks(narrow ? 4 : 6);
+    svg.append('g').selectAll('line').data(ticks).join('line')
+      .attr('x1', (t) => x(t)).attr('x2', (t) => x(t)).attr('y1', top - 6).attr('y2', H - bottom)
+      .style('stroke', 'var(--cds-chart-grid)').attr('stroke-width', 1);
+    svg.append('g').selectAll('text').data(ticks).join('text')
+      .attr('x', (t) => x(t)).attr('y', H - bottom + 18).attr('text-anchor', 'middle').text((t) => d3.format('~g')(t));
+    svg.append('text').attr('x', x1).attr('y', H - 2).attr('text-anchor', 'end').text('百万颗 GPU');
+    const g = svg.append('g').selectAll('g').data(rows).join('g');
+    if (!narrow) {
+      g.append('text').attr('class', 'sm-label').attr('x', 0).attr('y', (d, i) => y(i) + 4).text((d) => d.stage);
+    } else {
+      g.append('text').attr('class', 'sm-label').attr('x', x0).attr('y', (d, i) => y(i) - 10).text((d) => d.stage);
+    }
+    const color = (d) => d.p50 < demand ? 'var(--cds-chart-status-critical)' : dash.colors[0];
+    g.append('line').attr('x1', (d) => x(d.p10)).attr('x2', (d) => x(d.p90))
+      .attr('y1', (d, i) => y(i)).attr('y2', (d, i) => y(i))
+      .style('stroke', color).attr('stroke-width', 8).attr('stroke-linecap', 'round').attr('opacity', 0.35);
+    g.append('circle').attr('cx', (d) => x(d.p50)).attr('cy', (d, i) => y(i)).attr('r', 5.5)
+      .style('fill', color).style('stroke', 'var(--color-bg)').attr('stroke-width', 2);
+    g.append('text').attr('class', 'sm-value').attr('x', (d) => x(d.p90) + 8).attr('y', (d, i) => y(i) + 4)
+      .text((d) => d.p50.toFixed(2));
+    // 计划需求
+    svg.append('line').attr('x1', x(demand)).attr('x2', x(demand)).attr('y1', top - 10).attr('y2', H - bottom)
+      .style('stroke', 'var(--cds-chart-reference)').attr('stroke-width', 1.5);
+    const lbl = '公司计划 ' + demand.toFixed(2);
+    svg.append('text').attr('class', 'sm-ref-label').attr('x', x(demand)).attr('y', top - 14)
+      .attr('text-anchor', x(demand) > W - 90 ? 'end' : 'middle').text(lbl);
+    // 悬停
+    const tip = smTip(el);
+    g.append('rect').attr('x', 0).attr('width', W).attr('y', (d, i) => top + i * rowH).attr('height', rowH)
+      .style('fill', 'transparent').attr('tabindex', 0)
+      .on('pointermove focus', function (ev, d) {
+        const e = ev.clientX != null ? ev : { clientX: el.getBoundingClientRect().left + x(d.p50), clientY: this.getBoundingClientRect().top };
+        tip.show(e, [d.p50.toFixed(2) + ' 百万颗（中位数）', d.stage,
+          '10%–90%：' + d.p10.toFixed(2) + '–' + d.p90.toFixed(2),
+          '最先卡住出货：' + smFmt.pct(d.bind) + ' 的抽样', d.how]);
+      })
+      .on('pointerleave blur', () => tip.hide());
+  });
+</script>
+
+<script>
+  dash.draw('tornado', (el) => {
+    const t = dash.data('tornado');
+    if (t.status === 'loading') return;
+    el.classList.remove('dash-skeleton');
+    if (t.status !== 'ok') { el.replaceChildren(); el.textContent = t.status === 'error' ? '这张图的数据没有加载出来。' : '—'; return; }
+    const rows = t.data.map((r) => ({ label: r.label, lo: +r.eps_low, hi: +r.eps_high, base: +r.base_eps, swing: +r.swing,
+      vlo: r.low, vhi: r.high, unit: r.unit, ulo: +r.units_low, uhi: +r.units_high }))
+      .filter((r) => r.swing > 1e-9).sort((a, b) => b.swing - a.swing);
+    el.replaceChildren();
+    if (!rows.length) { el.textContent = '没有变量能改变结果。'; return; }
+    const W = Math.max(300, el.clientWidth);
+    const narrow = W < 520;
+    const rowH = narrow ? 52 : 40, top = 26, bottom = 28;
+    const H = top + rows.length * rowH + bottom;
+    const svg = d3.select(el).append('svg').attr('width', W).attr('height', H)
+      .attr('role', 'img').attr('aria-label', rows.map((r) => r.label + '：低值 ' + r.lo.toFixed(2) + '，高值 ' + r.hi.toFixed(2)).join('；'));
+    const labelW = narrow ? 0 : smTextWidth(svg, rows.map((r) => r.label), 'sm-label') + 14;
+    const padV = smTextWidth(svg, ['00.00'], 'sm-value') + 8;
+    const base = rows[0].base;
+    const lo = d3.min(rows, (r) => Math.min(r.lo, r.hi)), hi = d3.max(rows, (r) => Math.max(r.lo, r.hi));
+    const x = d3.scaleLinear().domain([lo, hi]).range([labelW + padV, W - padV]);
+    const y = (i) => top + i * rowH + (narrow ? 30 : rowH / 2);
+    svg.append('line').attr('x1', x(base)).attr('x2', x(base)).attr('y1', top - 8).attr('y2', H - bottom + 4)
+      .style('stroke', 'var(--cds-chart-reference)').attr('stroke-width', 1.5);
+    svg.append('text').attr('class', 'sm-ref-label').attr('x', x(base)).attr('y', top - 12).attr('text-anchor', 'middle')
+      .text('都取中间值 ' + base.toFixed(2));
+    const g = svg.append('g').selectAll('g').data(rows).join('g');
+    g.append('text').attr('class', 'sm-label').attr('x', narrow ? labelW + padV : 0)
+      .attr('y', (d, i) => narrow ? y(i) - 14 : y(i) + 4).text((d) => d.label);
+    const bar = (v, i, key) => {
+      const a = x(Math.min(v, base)), b = x(Math.max(v, base));
+      return { x: a, w: Math.max(1, b - a), key };
+    };
+    const segs = [];
+    rows.forEach((d, i) => { segs.push({ d, i, ...bar(d.lo, i, 1), v: d.lo }); segs.push({ d, i, ...bar(d.hi, i, 0), v: d.hi }); });
+    svg.append('g').selectAll('rect').data(segs).join('rect')
+      .attr('x', (s) => s.x + (s.v > base ? 1 : 0)).attr('width', (s) => Math.max(1, s.w - 1))
+      .attr('y', (s) => y(s.i) - 9).attr('height', 18).attr('rx', 3)
+      .style('fill', (s) => dash.colors[s.key]);
+    svg.append('g').selectAll('text').data(segs).join('text').attr('class', 'sm-value')
+      .attr('x', (s) => s.v < base ? x(s.v) - 6 : x(s.v) + 6).attr('y', (s) => y(s.i) + 4)
+      .attr('text-anchor', (s) => s.v < base ? 'end' : 'start').text((s) => s.v.toFixed(2));
+    const tip = smTip(el);
+    svg.append('g').selectAll('rect').data(segs).join('rect')
+      .attr('x', (s) => s.x - 4).attr('width', (s) => s.w + 8).attr('y', (s) => y(s.i) - 14).attr('height', 28)
+      .style('fill', 'transparent').attr('tabindex', 0)
+      .on('pointermove focus', function (ev, s) {
+        const e = ev.clientX != null ? ev : { clientX: el.getBoundingClientRect().left + x(s.v), clientY: this.getBoundingClientRect().top };
+        const v = s.key === 1 ? s.d.vlo : s.d.vhi, u = s.key === 1 ? s.d.ulo : s.d.uhi;
+        tip.show(e, ['每股盈利 ' + s.v.toFixed(2), s.d.label + (s.key === 1 ? ' 取低值 ' : ' 取高值 ') + smFmt.g(v) + ' ' + s.d.unit,
+          '出货 ' + u.toFixed(2) + ' 百万颗']);
+      })
+      .on('pointerleave blur', () => tip.hide());
+  });
+
+  dash.draw('flat', (el) => {
+    const t = dash.data('tornado');
+    if (t.status !== 'ok') { el.textContent = '—'; return; }
+    const names = t.data.filter((r) => +r.swing <= 1e-9).map((r) => r.label);
+    el.textContent = names.length ? names.join('、') : '没有';
+  });
+</script>
+
+<script>
+  dash.draw('hist', (el) => {
+    const h = dash.data('eps_hist'), su = dash.data('summary');
+    if (h.status === 'loading' || su.status === 'loading') return;
+    el.classList.remove('dash-skeleton');
+    if (h.status !== 'ok' || su.status !== 'ok' || !h.data.length) { el.replaceChildren(); el.textContent = h.status === 'error' || su.status === 'error' ? '这张图的数据没有加载出来。' : '—'; return; }
+    const bins = h.data.map((b) => ({ lo: +b.lo, hi: +b.hi, share: +b.share }));
+    const s = su.data[0];
+    const refs = [
+      { v: +s.scenario_center_eps, label: '原情景中心 ' + (+s.scenario_center_eps).toFixed(2) },
+      { v: +s.consensus_eps, label: '一致预期 ' + (+s.consensus_eps).toFixed(2) },
+      { v: +s.eps_full_demand, label: '需求全部满足 ' + (+s.eps_full_demand).toFixed(2) },
+    ];
+    el.replaceChildren();
+    const W = Math.max(300, el.clientWidth);
+    const top = 64, bottom = 34, left = 40, right = 16;
+    const H = 300;
+    const svg = d3.select(el).append('svg').attr('width', W).attr('height', H)
+      .attr('role', 'img').attr('aria-label', '每股盈利分布：10% 分位 ' + (+s.eps_p10).toFixed(2) + '，中位数 ' + (+s.eps_p50).toFixed(2) + '，90% 分位 ' + (+s.eps_p90).toFixed(2));
+    const xmin = Math.min(d3.min(bins, (b) => b.lo), ...refs.map((r) => r.v)) - 0.1;
+    const xmax = Math.max(d3.max(bins, (b) => b.hi), ...refs.map((r) => r.v)) + 0.1;
+    const x = d3.scaleLinear().domain([xmin, xmax]).range([left, W - right]);
+    const y = d3.scaleLinear().domain([0, d3.max(bins, (b) => b.share) * 1.08]).range([H - bottom, top]).nice();
+    const yt = y.ticks(4);
+    svg.append('g').selectAll('line').data(yt).join('line').attr('x1', left).attr('x2', W - right)
+      .attr('y1', (t) => y(t)).attr('y2', (t) => y(t)).style('stroke', 'var(--cds-chart-grid)');
+    svg.append('g').selectAll('text').data(yt).join('text').attr('x', left - 6).attr('y', (t) => y(t) + 4)
+      .attr('text-anchor', 'end').text((t) => d3.format('.0%')(t));
+    const xt = x.ticks(W < 520 ? 4 : 8);
+    svg.append('g').selectAll('text').data(xt).join('text').attr('x', (t) => x(t)).attr('y', H - bottom + 18)
+      .attr('text-anchor', 'middle').text((t) => d3.format('~g')(t));
+    svg.append('text').attr('x', W - right).attr('y', H - 2).attr('text-anchor', 'end').text('2028 财年每股盈利（美元）');
+    // 10%–90% 区间
+    svg.append('rect').attr('x', x(+s.eps_p10)).attr('width', x(+s.eps_p90) - x(+s.eps_p10))
+      .attr('y', top - 4).attr('height', H - bottom - top + 4).style('fill', 'var(--cds-chart-muted)').attr('opacity', 0.18);
+    const bw = Math.max(1, x(bins[0].hi) - x(bins[0].lo) - 2);
+    const tip = smTip(el);
+    svg.append('g').selectAll('path').data(bins.filter((b) => b.share > 0)).join('path')
+      .attr('d', (b) => { const x0 = x(b.lo) + 1, y0 = y(b.share), yb = y(0), r = Math.min(3, bw / 2, yb - y0);
+        return `M${x0},${yb}V${y0 + r}Q${x0},${y0} ${x0 + r},${y0}H${x0 + bw - r}Q${x0 + bw},${y0} ${x0 + bw},${y0 + r}V${yb}Z`; })
+      .style('fill', dash.colors[0]);
+    svg.append('line').attr('x1', left).attr('x2', W - right).attr('y1', y(0)).attr('y2', y(0)).style('stroke', 'var(--cds-chart-axis)');
+    refs.forEach((r, i) => {
+      svg.append('line').attr('x1', x(r.v)).attr('x2', x(r.v)).attr('y1', top - 50 + i * 16 + 4).attr('y2', H - bottom)
+        .style('stroke', 'var(--cds-chart-reference)').attr('stroke-width', 1.5);
+      const anchor = x(r.v) > W - 120 ? 'end' : (x(r.v) < left + 60 ? 'start' : 'middle');
+      svg.append('text').attr('class', 'sm-ref-label').attr('x', x(r.v) + (anchor === 'end' ? -4 : anchor === 'start' ? 4 : 0))
+        .attr('y', top - 50 + i * 16).attr('text-anchor', anchor).text(r.label);
+    });
+    svg.append('g').selectAll('rect').data(bins).join('rect')
+      .attr('x', (b) => x(b.lo)).attr('width', bw + 2)
+      .attr('y', top).attr('height', H - bottom - top).style('fill', 'transparent').attr('tabindex', 0)
+      .on('pointermove focus', function (ev, b) {
+        const e = ev.clientX != null ? ev : { clientX: el.getBoundingClientRect().left + x(b.lo), clientY: this.getBoundingClientRect().top + 40 };
+        tip.show(e, [smFmt.pct(b.share) + ' 的抽样', '每股盈利 ' + b.lo.toFixed(2) + '–' + b.hi.toFixed(2)]);
+      })
+      .on('pointerleave blur', () => tip.hide());
+  });
+</script>
+
+<script>
+  dash.draw('vars', (tbody) => {
+    const v = dash.data('variables');
+    if (v.status !== 'ok') { tbody.replaceChildren(); return; }
+    const cols = ['stage', 'label', 'low', 'mode', 'high', 'unit', 'kind', 'note'];
+    const num = new Set(['low', 'mode', 'high']);
+    d3.select(tbody).selectAll('tr').data(v.data, (r) => r.label).join('tr')
+      .selectAll('td').data((r) => cols.map((c) => ({ c, v: r[c] }))).join('td')
+      .attr('class', (d) => num.has(d.c) ? 'sm-n' : (d.c === 'note' ? 'sm-note' : null))
+      .each(function (d) {
+        this.replaceChildren();
+        if (d.c === 'kind') {
+          const s = document.createElement('span');
+          s.className = 'sm-chip' + (d.v === '估计' ? ' is-guess' : '');
+          s.textContent = d.v;
+          this.appendChild(s);
+        } else {
+          this.textContent = num.has(d.c) ? smFmt.g(d.v) : (d.v ?? '');
+        }
+      });
+  });
+</script>

@@ -9,6 +9,8 @@ uv run stockanalysis supplychain NVDA MU SNDK
                                           供应链约束下的经营与盈利情景 → reports/supplychain/<TICKER>.md
 uv run stockanalysis implied-price NVDA MU SNDK
                                           不变倍数下的隐含股价（派生输出）→ reports/supplychain/implied_price.md
+uv run stockanalysis supply-model
+                                          英伟达 2027 年供给的第一性原理模型 → reports/supplychain/NVDA_supply_model.md
 uv run stockanalysis template --demand-growth 0.5
                                           英伟达联动模板：需求、供给、分配 → 颗数 → 利润 → reports/supplychain/NVDA_template.md
 """
@@ -155,6 +157,8 @@ def main() -> None:
     t.add_argument("--hbm-supply", type=float, help="直接指定 2027 年全行业 HBM 供给（十亿 Gb）")
     t.add_argument("--cowos-supply", type=float, help="直接指定 2027 年全行业 CoWoS 供给（千片）")
     t.add_argument("--out", type=Path, default=SUPPLYCHAIN_REPORTS)
+    smp = sub.add_parser("supply-model", help="英伟达 2027 年供给的第一性原理模型（区间抽样）")
+    smp.add_argument("--out", type=Path, default=SUPPLYCHAIN_REPORTS)
     ip = sub.add_parser("implied-price", help="不变倍数下的隐含股价（派生输出，单独报告）")
     ip.add_argument("tickers", nargs="*", default=list(REPORTABLE))
     ip.add_argument("--out", type=Path, default=SUPPLYCHAIN_REPORTS)
@@ -211,6 +215,22 @@ def main() -> None:
             print(msg, file=sys.stderr)
         if skipped:
             sys.exit(1)
+    elif args.cmd == "supply-model":
+        from .supplychain import inputs as sci
+        from .supplychain import supply_model as smod
+        from .supplychain.supply_model_report import build, render_markdown, write_json
+
+        _check_supplychain_data()
+        problems = smod.validate_vars(smod.load_vars(), sci.load_sources())
+        if problems:
+            sys.exit("nvda_supply_model.toml 没有通过检查：\n" + "\n".join(f"- {p}" for p in problems))
+        r = build(sci.load("nvda"))
+        args.out.mkdir(parents=True, exist_ok=True)
+        md = args.out / "NVDA_supply_model.md"
+        md.write_text(render_markdown(r))
+        print(md)
+        for path in write_json(r, args.out / "supply_model"):
+            print(path)
     elif args.cmd == "template":
         print(template(args))
     elif args.cmd == "implied-price":

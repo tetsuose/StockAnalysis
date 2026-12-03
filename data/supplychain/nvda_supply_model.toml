@@ -1,0 +1,270 @@
+# 英伟达 2027 年（约等于 2028 财年）供给的第一性原理模型：每个变量给 低 / 中 / 高 三个值。
+# 由 src/stockanalysis/supplychain/supply_model.py 读取，按三角分布抽样（中 = 最可能的值）。
+#
+# kind：
+#   数据     = 有具名来源的单个数（low = mode = high）
+#   数据区间 = 区间两端或中间来自具名来源的数，区间是本仓库按这些数划的
+#   估计     = 找不到数据支撑，本仓库按第一性原理给的 best guess 区间（来源 SM-GUESS），note 写理由
+# 每个 src 都必须在 sources.toml 里。
+
+[meta]
+as_of = "2026-12-03"
+year = "2027 日历年（英伟达 2028 财年）"
+demand = "需求固定为公司计划：B300 4.7401、Rubin 2.9102 百万颗（v4.1，对应收入增长约 75%）"
+
+# ---------------------------------------------------------------- 1. 逻辑晶圆：GPU 计算晶粒（Rubin 用 N3P，B300 用 4NP）
+[vars.die_area_mm2]
+label = "计算晶粒面积"
+stage = "逻辑晶圆"
+unit = "mm²"
+low = 780
+mode = 820
+high = 858
+kind = "估计"
+src = ["SM-GUESS"]
+as_of = "2026-12-03"
+note = "每颗 GPU 两个接近光罩极限的计算晶粒；光罩极限 26 × 33 = 858 mm²，Blackwell 每个晶粒约 800 mm²。英伟达没有公布精确面积"
+
+[vars.d0_n3]
+label = "N3 缺陷密度"
+stage = "逻辑晶圆"
+unit = "个/cm²"
+low = 0.06
+mode = 0.09
+high = 0.13
+kind = "估计"
+src = ["SM-GUESS"]
+as_of = "2026-12-03"
+note = "台积电不公布；成熟先进制程一般在 0.05–0.15。2027 年 N3 已量产三年以上，取中间偏低"
+
+[vars.d0_n4]
+label = "4NP 缺陷密度"
+stage = "逻辑晶圆"
+unit = "个/cm²"
+low = 0.04
+mode = 0.06
+high = 0.09
+kind = "估计"
+src = ["SM-GUESS"]
+as_of = "2026-12-03"
+note = "4NP 属于 N4/N5 家族，量产五年以上，比 N3 更成熟"
+
+[vars.salvage]
+label = "有缺陷晶粒可降级使用的比例"
+stage = "逻辑晶圆"
+unit = "比例"
+low = 0.20
+mode = 0.35
+high = 0.50
+kind = "估计"
+src = ["SM-GUESS"]
+as_of = "2026-12-03"
+note = "大 GPU 晶粒有冗余单元，部分缺陷可以屏蔽后继续用；不公开"
+
+[vars.n3_kwpm_nvda]
+label = "英伟达拿到的 N3 晶圆（Rubin）"
+stage = "逻辑晶圆"
+unit = "千片/月"
+low = 15
+mode = 25
+high = 40
+kind = "估计"
+src = ["SM-GUESS"]
+as_of = "2026-12-03"
+note = "台积电 N3 家族月产能十几万片，客户还有苹果、高通、联发科、AMD 等；英伟达是台积电最大客户之一。v4.1 认为 N3 供需比 2.6，不紧"
+
+[vars.n4_kwpm_nvda]
+label = "英伟达拿到的 4NP 晶圆（B300）"
+stage = "逻辑晶圆"
+unit = "千片/月"
+low = 20
+mode = 30
+high = 40
+kind = "估计"
+src = ["SM-GUESS"]
+as_of = "2026-12-03"
+note = "4NP 是英伟达上一代主力制程，2027 年 B300 之外的 Blackwell 需求在下降；v4.1 认为 N4 供需比 2.7，不紧"
+
+# ---------------------------------------------------------------- 2. CoWoS 封装
+[vars.cowos_tsmc_kw]
+label = "台积电 CoWoS 全年产能"
+stage = "CoWoS 封装"
+unit = "千片/年"
+low = 1980
+mode = 2400
+high = 2730
+kind = "数据区间"
+src = ["V8-S1"]
+as_of = "2026-10-27"
+note = "低 = 商业时报 2026 年 13 万、2027 年 20 万片/月取平均；高 = 高盛 2027 年全年 273 万片"
+
+[vars.cowos_osat_kwpm]
+label = "封测厂 CoWoS 类产能"
+stage = "CoWoS 封装"
+unit = "千片/月"
+low = 45
+mode = 55
+high = 70
+kind = "估计"
+src = ["SM-GUESS", "MODEL-V41"]
+as_of = "2026-12-03"
+note = "TrendForce 估计 2026 年封测厂 5–6 万片/月（搜索摘要）；v4.1 用 5.5 万"
+
+[vars.cowos_usable]
+label = "CoWoS 有效产能比例"
+stage = "CoWoS 封装"
+unit = "比例"
+low = 0.65
+mode = 0.75
+high = 0.85
+kind = "估计"
+src = ["SM-GUESS", "MODEL-V41"]
+as_of = "2026-12-03"
+note = "扣掉爬坡、换线、良率损失和非加速器产品；v4.1 用 0.70"
+
+[vars.nvda_cowos_share]
+label = "英伟达占 CoWoS 的份额"
+stage = "CoWoS 封装"
+unit = "比例"
+low = 0.45
+mode = 0.52
+high = 0.60
+kind = "数据区间"
+src = ["SM-MS-COWOS"]
+as_of = "2026-12-03"
+note = "摩根士丹利（二手）：2026 年约 60%，2027 年降到约 45%，绝对量仍增加"
+
+[vars.pkg_per_wafer_b300]
+label = "每片 CoWoS 晶圆封装 B300 颗数"
+stage = "CoWoS 封装"
+unit = "颗"
+low = 9
+mode = 12
+high = 15
+kind = "估计"
+src = ["SM-GUESS", "ASM-007"]
+as_of = "2026-12-03"
+note = "中介层约 3.3 个光罩面积（约 2,800 mm²）；300 mm 晶圆面积 70,686 mm²，扣边缘后理论 15–18 颗。v4.1 用 9，取作下沿"
+
+[vars.pkg_per_wafer_rubin]
+label = "每片 CoWoS 晶圆封装 Rubin 颗数"
+stage = "CoWoS 封装"
+unit = "颗"
+low = 7
+mode = 9
+high = 11
+kind = "估计"
+src = ["SM-GUESS", "ASM-007"]
+as_of = "2026-12-03"
+note = "Rubin 中介层更大（两个计算晶粒加 I/O 和 8 个 HBM4）；v4.1 用 7，取作下沿"
+
+[vars.pkg_yield]
+label = "封装良率（含 HBM 堆叠）"
+stage = "CoWoS 封装"
+unit = "比例"
+low = 0.90
+mode = 0.95
+high = 0.98
+kind = "估计"
+src = ["SM-GUESS"]
+as_of = "2026-12-03"
+note = "成熟 CoWoS 封装良率一般在 90% 以上；新一代刚放量时偏低"
+
+# ---------------------------------------------------------------- 3. HBM
+[vars.hbm_bits]
+label = "全行业 HBM 出货"
+stage = "HBM"
+unit = "十亿 Gb"
+low = 37
+mode = 42
+high = 58
+kind = "数据区间"
+src = ["CAP-HANA-HBM", "CAP-UBS-HBM"]
+as_of = "2026-11-13"
+note = "韩亚证券 11 月 39.2（最新），UBS 5 月推算 57.6；TrendForce 说 2027 年 HBM 出货增长 50%–60%"
+
+[vars.hbm4_share]
+label = "HBM4 占 HBM 出货的比例"
+stage = "HBM"
+unit = "比例"
+low = 0.55
+mode = 0.70
+high = 0.85
+kind = "数据区间"
+src = ["SM-TF-HBM4"]
+as_of = "2026-09-29"
+note = "TrendForce：三星 2027 年 HBM 出货里约 80% 是 HBM4 系列；全行业比例没有公开数字"
+
+[vars.nvda_hbm_share]
+label = "英伟达占 HBM 的份额"
+stage = "HBM"
+unit = "比例"
+low = 0.42
+mode = 0.50
+high = 0.58
+kind = "估计"
+src = ["SM-GUESS", "MODEL-V41"]
+as_of = "2026-12-03"
+note = "v4.1 的计划需求里英伟达占 44%；英伟达是最大买家，长约签得早，但 AMD、谷歌、亚马逊的芯片每颗用 HBM 更多"
+
+# ---------------------------------------------------------------- 4. ABF 载板（含上游 T-glass 玻纤布）
+[vars.abf_supply]
+label = "全行业 AI 加速器载板供给"
+stage = "ABF 载板"
+unit = "百万 B300 当量"
+low = 12.0
+mode = 13.8
+high = 15.4
+kind = "数据区间"
+src = ["CAP-KI-ABF", "CAP-VLSI-ABF", "CAP-CP-TGLASS", "MODEL-V41"]
+as_of = "2026-12-01"
+note = "没有公开的绝对量。按全行业计划需求 16.70 × (1 − 短缺比例)：v4.1 隐含 24% → 12.66，Counterpoint 20% → 13.36，各机构 9%–14% → 14.4–15.2"
+
+[vars.nvda_abf_share]
+label = "英伟达占载板的份额"
+stage = "ABF 载板"
+unit = "比例"
+low = 0.50
+mode = 0.55
+high = 0.60
+kind = "估计"
+src = ["SM-GUESS", "MODEL-V41", "V8-S6"]
+as_of = "2026-12-03"
+note = "v4.1 的分配是 53.6%；景硕给英伟达的专属产能 2027 年下半年扩到 3.5 倍以上，偏向上调"
+
+[vars.rubin_sub_idx]
+label = "每颗 Rubin 用的载板（B300 = 1）"
+stage = "ABF 载板"
+unit = "B300 当量"
+low = 1.20
+mode = 1.33
+high = 1.50
+kind = "数据区间"
+src = ["REP-021"]
+as_of = "2026-11-24"
+note = "v3d 报告：载板面积约 1.49 倍，产出系数 1.33"
+
+# ---------------------------------------------------------------- 5. 整机（NVL72 等机柜）
+[vars.racks_k]
+label = "NVL72 类机柜全年产出能力"
+stage = "整机组装"
+unit = "千柜"
+low = 100
+mode = 120
+high = 150
+kind = "数据区间"
+src = ["SM-TF-RACK"]
+as_of = "2026-08-28"
+note = "TrendForce：2027 年 NVL72 产值超过 7,100 亿美元、增长 50% 以上；按每柜 400 万（GB300）到 780 万美元（VR200）、VR 占 40%–60% 折合 11.3–12.9 万柜。这是产出预测，不是产能上限"
+
+[vars.rack_frac]
+label = "装进 NVL72 机柜的 GPU 比例"
+stage = "整机组装"
+unit = "比例"
+low = 0.75
+mode = 0.85
+high = 0.95
+kind = "估计"
+src = ["SM-GUESS"]
+as_of = "2026-12-03"
+note = "其余是 8 卡 HGX 服务器，组装限制小，视为不受限"
