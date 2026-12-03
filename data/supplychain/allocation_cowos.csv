@@ -1,0 +1,28 @@
+year,entity,metric,value,unit,analyst,outlet,url,published,type,note
+2023,TSMC,capacity,11000,wpm,Morgan Stanley,TrendForce/TechNews,https://www.trendforce.com/news/2023/08/29/news-cowos-demand-surges-tsmc-raises-urgent-orders-by-20-non-tsmc-suppliers-benefit/,2023-08-29,in-year estimate,year-end or average not stated
+2023,NVIDIA,share,0.60,share of TSMC CoWoS,none named (UDN),TrendForce,https://www.trendforce.com/news/2023/11/13/news-tsmcs-cowos-demand-surges-from-nvidia-apple-amd-broadcom-marvell-monthly-capacity-up-120-in-2024,2023-11-13,in-year estimate,"almost 60%"
+2024,global,demand,370000,wafers/yr,Morgan Stanley,Wallstreetcn,https://longbridge.com/en/news/250535599,2025-07-29,estimate of past year,
+2024,TSMC+ASE+Amkor,capacity year-end,40000,wpm,unnamed US broker,CNA,https://www.cna.com.tw/news/aall/202411030021.aspx,2024-11-03,in-year estimate,
+2024,NVIDIA,share,0.50,share of supply (lower bound),unnamed US broker,CNA,https://www.cna.com.tw/news/aall/202411030021.aspx,2024-11-03,in-year estimate,">50%"
+2025,global,demand,689000,wafers/yr,Morgan Stanley,cls.cn,https://www.cls.cn/detail/2409395,2026-06-25,estimate of past year,snippet only
+2025,global,demand,670000,wafers/yr,Morgan Stanley,Wallstreetcn,https://longbridge.com/en/news/250535599,2025-07-29,in-year forecast,
+2025,NVIDIA,share,0.63,share,unnamed (SEMI Vision per SemiWiki),SemiMedia,https://semimedia.cc/18279.html,2025-01-03,forecast,Broadcom 13% AMD 8% Marvell 8%
+2025,NVIDIA,share,0.65,share,UBS,TechFlow,https://www.techflowpost.com/en-US/article/34199,2026-09,estimate of past year,snippet only; AMD 6%
+2026,global,demand,1384000,wafers/yr,Morgan Stanley,36Kr,https://eu.36kr.com/en/p/3892020701149697,2026-07-13,in-year forecast,sum of customer rows
+2026,NVIDIA,demand,780000,wafers/yr,Morgan Stanley,36Kr,https://eu.36kr.com/en/p/3892020701149697,2026-07-13,in-year forecast,56%; CoWoS-L about 650k (derived from 2027 +40%)
+2026,Broadcom,demand,300000,wafers/yr,Morgan Stanley,36Kr,https://eu.36kr.com/en/p/3892020701149697,2026-07-13,in-year forecast,Google TPU Meta OpenAI
+2026,AMD,demand,130000,wafers/yr,Morgan Stanley,36Kr,https://eu.36kr.com/en/p/3892020701149697,2026-07-13,in-year forecast,includes 50k Venice CPU at OSATs
+2026,AWS,demand,88000,wafers/yr,Morgan Stanley,36Kr,https://eu.36kr.com/en/p/3892020701149697,2026-07-13,in-year forecast,Annapurna + Alchip
+2026,MediaTek,demand,40000,wafers/yr,Morgan Stanley,36Kr,https://eu.36kr.com/en/p/3892020701149697,2026-07-13,in-year forecast,Google TPU
+2026,global,demand,1321000,wafers/yr,UBS,Wallstreetcn,https://longbridge.com/news/299701666,2026-09-22,in-year forecast,NVIDIA 60% ASIC 30% AMD 10%
+2027,global,demand,2682000,wafers/yr,Morgan Stanley,36Kr,https://eu.36kr.com/en/p/3892020701149697,2026-07-13,forecast,sum of customer rows
+2027,NVIDIA,demand,1222000,wafers/yr,Morgan Stanley,36Kr,https://eu.36kr.com/en/p/3892020701149697,2026-07-13,forecast,45.6%; CoWoS-L (GPUs) 910k; rest switches and Vera CPU
+2027,NVIDIA,demand CoWoS-L,910000,wafers/yr,Morgan Stanley,36Kr,https://eu.36kr.com/en/p/3892020701149697,2026-07-13,forecast,GPU packages
+2027,AMD,demand,530000,wafers/yr,Morgan Stanley,36Kr,https://eu.36kr.com/en/p/3892020701149697,2026-07-13,forecast,TSMC CoWoS-L 240k for MI450/MI455 + 270k Venice at OSATs
+2027,Broadcom,demand,484000,wafers/yr,Morgan Stanley,36Kr,https://eu.36kr.com/en/p/3892020701149697,2026-07-13,forecast,TPU v7/v8i Meta MTIA v3
+2027,MediaTek,demand,180000,wafers/yr,Morgan Stanley,36Kr,https://eu.36kr.com/en/p/3892020701149697,2026-07-13,forecast,TPU v8t
+2027,AWS,demand,126000,wafers/yr,Morgan Stanley,36Kr,https://eu.36kr.com/en/p/3892020701149697,2026-07-13,forecast,Annapurna + Alchip
+2027,global,demand,2630000,wafers/yr,UBS,Wallstreetcn,https://longbridge.com/news/299701666,2026-09-22,forecast,NVIDIA 1.29M (49%) ASIC 33% AMD 18%
+2027,TSMC,capacity year-end,200000,wpm,Morgan Stanley,cls.cn,https://www.cls.cn/detail/2409395,2026-06-25,forecast,36Kr says about 170k
+2027,non-TSMC,capacity year-end,80000,wpm,Morgan Stanley,36Kr,https://eu.36kr.com/en/p/3892020701149697,2026-07-13,forecast,ASE/SPIL 50k Amkor 30k
+2027,NVIDIA,share,0.456,share of TSMC capacity,unnamed (matches Morgan Stanley),TechNews,https://finance.technews.tw/2026/11/27/nvidias-share-of-tsmcs-cowos-capacity-is-set-to-decrease/,2026-11-27,forecast,

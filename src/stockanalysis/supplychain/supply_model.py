@@ -14,10 +14,15 @@
 - 每片晶圆的晶粒数 = π r² ÷ A − π d ÷ √(2A)（r = 150 mm，d = 300 mm）
 - 良率 = e^(−A·D0)（泊松），有缺陷的晶粒有一部分可以屏蔽后使用：有效良率 = Y + (1 − Y) × 可降级比例
 - 每颗 GPU 两个计算晶粒
-- CoWoS 资源 = (台积电全年 + 封测厂月产 × 12) × 有效比例 × 英伟达份额
-- HBM：总量 = 全行业 × 英伟达份额，两种 GPU 都用（每颗 288 GB）；其中 HBM4 = 总量 × HBM4 比例，只给 Rubin
-- 载板资源 = 全行业 × 英伟达份额；Rubin 每颗用 1.33 个 B300 当量
+- CoWoS 资源 = 英伟达 GPU 用的 CoWoS-L 片数（机构按买家拆分的需求 × 满足率）；每片封装颗数用 2024–2025 年回测校准
+- HBM：英伟达能拿到的 = 自己按计划需要的量 × min(1, 全行业满足率 × 优先系数)，两种 GPU 都用（每颗 288 GB）；
+  其中 HBM4 = 总量 × HBM4 比例，只给 Rubin
+- 载板：英伟达能拿到的 = 自己按计划需要的量 × min(1, (1 − 全行业短缺比例) × 优先系数)；Rubin 每颗用约 1.4 个 B300 当量
 - 整机：机柜数 × 72 ÷ 装进机柜的比例
+
+HBM 和载板不估"英伟达占全行业的份额"，而是用"自己的需求 × 满足率 × 优先系数"：机构公布的是按买家拆分的需求和
+全行业缺口，份额是结果。2027 年谷歌 TPU、AMD 的需求增长更快，英伟达的需求占比本身就在下降（HBM 从 2025 年的
+约 68% 降到 2027 年预测的约 37%），这样写不需要另外猜份额。
 """
 
 from __future__ import annotations
@@ -93,22 +98,24 @@ def gpus_per_wafer(area_mm2, d0, salvage):
     return dies_per_wafer(area_mm2) * effective_yield(area_mm2, d0, salvage) / 2
 
 
-def stages(x: dict, gb_per_gpu: float) -> dict[str, tuple]:
-    """每个环节：(英伟达能用的资源, 每百万颗 B300 用量, 每百万颗 Rubin 用量)。x 的值可以是数或数组。"""
+def stages(x: dict, gb_per_gpu: float, demand_b: float, demand_r: float) -> dict[str, tuple]:
+    """每个环节：(英伟达能用的资源, 每百万颗 B300 用量, 每百万颗 Rubin 用量)。x 的值可以是数或数组。
+    demand_b、demand_r 是计划需求颗数（百万），用来算英伟达自己需要多少 HBM 和载板。"""
     hbm_per_m = gb_per_gpu * 8 / 1000                      # 十亿 Gb / 百万颗
     gpw_r = gpus_per_wafer(x["die_area_mm2"], x["d0_n3"], x["salvage"])
     gpw_b = gpus_per_wafer(x["die_area_mm2"], x["d0_n4"], x["salvage"])
-    hbm_total = x["hbm_bits"] * x["nvda_hbm_share"]
     zero = 0.0 * gpw_r
+    hbm_need = (demand_b + demand_r) * hbm_per_m
+    hbm_total = hbm_need * np.minimum(1.0, x["hbm_fill"] * x["hbm_priority"])
+    sub_need = demand_b * 1.0 + demand_r * x["rubin_sub_idx"]
+    sub_alloc = sub_need * np.minimum(1.0, (1 - x["abf_gap"]) * x["abf_priority"])
     return {
         "逻辑晶圆（N3，Rubin）": (x["n3_kwpm_nvda"] * 12, zero, 1000 / gpw_r),
         "逻辑晶圆（4NP，B300）": (x["n4_kwpm_nvda"] * 12, 1000 / gpw_b, zero),
-        "CoWoS 封装": ((x["cowos_tsmc_kw"] + x["cowos_osat_kwpm"] * 12) * x["cowos_usable"] * x["nvda_cowos_share"],
-                      1000 / (x["pkg_per_wafer_b300"] * x["pkg_yield"]),
-                      1000 / (x["pkg_per_wafer_rubin"] * x["pkg_yield"])),
-        "HBM 总量": (hbm_total, hbm_per_m + zero, hbm_per_m + zero),
+        "CoWoS 封装": (x["nvda_cowos_gpu_kw"] + zero, 1000 / x["ppw_b300"], 1000 / x["ppw_rubin"]),
+        "HBM 总量": (hbm_total + zero, hbm_per_m + zero, hbm_per_m + zero),
         "HBM4（Rubin）": (hbm_total * x["hbm4_share"], zero, hbm_per_m + zero),
-        "ABF 载板": (x["abf_supply"] * x["nvda_abf_share"], 1.0 + zero, x["rubin_sub_idx"] + zero),
+        "ABF 载板": (sub_alloc + zero, 1.0 + zero, x["rubin_sub_idx"] + zero),
         "整机组装": (x["racks_k"] / 1000 * 72 / x["rack_frac"], 1.0 + zero, 1.0 + zero),
     }
 
@@ -199,7 +206,7 @@ class SupplyModel:
     def evaluate(self, x: dict) -> dict:
         """一组输入（数或数组）→ 各环节上限、出货、收入、每股盈利。"""
         db, dr = self.demand
-        st = stages(x, self.gb)
+        st = stages(x, self.gb, db, dr)
         ce = ceilings(st, db / (db + dr), dr / (db + dr))
         b300, rubin = ship(st, db, dr)
         e = econ(self.m)

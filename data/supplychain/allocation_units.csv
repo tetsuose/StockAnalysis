@@ -1,0 +1,18 @@
+year,entity,metric,value,low,high,unit,analyst,outlet,url,published,type,note
+2023,NVIDIA,DC AI chips shipped,1.29,1.06,1.57,M chips,Epoch AI,Epoch data CSV,https://epoch.ai/data/ai_chip_sales_timelines_by_chip.csv,2026-12-02,estimate of past year,H100 0.89M H800 0.12M A100/A800 0.29M
+2024,NVIDIA,DC AI chips shipped,3.83,3.16,4.63,M chips,Epoch AI,Epoch data CSV,https://epoch.ai/data/ai_chip_sales_timelines_by_chip.csv,2026-12-02,estimate of past year,H100/H200 2.69M H20 0.95M B200 0.20M
+2025,NVIDIA,DC AI chips shipped,4.48,3.76,5.34,M chips,Epoch AI,Epoch data CSV,https://epoch.ai/data/ai_chip_sales_timelines_by_chip.csv,2026-12-02,estimate of past year,Blackwell 3.22M Hopper 0.69M H20 0.58M
+2026,NVIDIA,DC AI chips shipped (partial year),5.19,4.40,6.10,M chips,Epoch AI,Epoch data CSV,https://epoch.ai/data/ai_chip_sales_timelines_by_chip.csv,2026-12-02,partial-year estimate,Q4 incomplete; B300 4.14M B200 0.74M R200 0.20M
+2023,Google TPU,shipped,1.02,,,M chips,Epoch AI,Epoch data CSV,https://epoch.ai/data/ai_chip_sales_timelines_by_chip.csv,2026-12-02,estimate of past year,
+2024,Google TPU,shipped,2.18,,,M chips,Epoch AI,Epoch data CSV,https://epoch.ai/data/ai_chip_sales_timelines_by_chip.csv,2026-12-02,estimate of past year,
+2025,Google TPU,shipped,2.70,,,M chips,Epoch AI,Epoch data CSV,https://epoch.ai/data/ai_chip_sales_timelines_by_chip.csv,2026-12-02,estimate of past year,v6e 2.21M
+2024,AWS Trainium,shipped,0.74,,,M chips,Epoch AI,Epoch data CSV,https://epoch.ai/data/ai_chip_sales_timelines_by_chip.csv,2026-12-02,estimate of past year,least certain series per Epoch
+2025,AWS Trainium,shipped,1.08,,,M chips,Epoch AI,Epoch data CSV,https://epoch.ai/data/ai_chip_sales_timelines_by_chip.csv,2026-12-02,estimate of past year,least certain series per Epoch
+2024,AMD Instinct,shipped,0.48,,,M chips,Epoch AI,Epoch data CSV,https://epoch.ai/data/ai_chip_sales_timelines_by_chip.csv,2026-12-02,estimate of past year,
+2025,AMD Instinct,shipped,0.44,,,M chips,Epoch AI,Epoch data CSV,https://epoch.ai/data/ai_chip_sales_timelines_by_chip.csv,2026-12-02,estimate of past year,
+2024,Huawei Ascend,shipped,0.45,,,M chips,Epoch AI,Epoch data CSV,https://epoch.ai/data/ai_chip_sales_timelines_by_chip.csv,2026-12-02,estimate of past year,intervals "relatively unprincipled" per Epoch
+2025,Huawei Ascend,shipped,0.80,,,M chips,Epoch AI,Epoch data CSV,https://epoch.ai/data/ai_chip_sales_timelines_by_chip.csv,2026-12-02,estimate of past year,
+2026,NVIDIA Blackwell,shipments,5.4,,,M chips,Morgan Stanley,TechNews,https://technews.tw/2026/07/13/the-significant-increase-in-chip-demand-in-2027-will-boost-the-size-of-the-wafer-foundry-and-advanced-packaging-markets/,2026-07-13,forecast,up to 5.4M
+2027,NVIDIA Rubin,shipments,7.0,,,M (unit undefined),Morgan Stanley,TechNews,https://technews.tw/2026/07/13/the-significant-increase-in-chip-demand-in-2027-will-boost-the-size-of-the-wafer-foundry-and-advanced-packaging-markets/,2026-07-13,forecast,Rubin + Rubin Ultra close to 7M; may count dies; 90k NVL72 racks
+2027,Google TPU,shipments,5.0,,,M chips,Morgan Stanley,KuCoin flash,https://www.kucoin.com/news/flash/morgan-stanley-defends-broadcom-s-role-in-google-s-tpu-supply-chain-forecasts-5m-shipments-by-2027,,forecast,snippet only
+2027,AMD MI455+MI450,shipments,1.5,,,M chips,Morgan Stanley,TechNews,https://technews.tw/2026/07/13/the-significant-increase-in-chip-demand-in-2027-will-boost-the-size-of-the-wafer-foundry-and-advanced-packaging-markets/,2026-07-13,forecast,MI455 1.0M MI450 (Meta) 0.5M

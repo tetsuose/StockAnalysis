@@ -64,7 +64,7 @@
 
   <section class="sm-section" id="ceilings">
     <h2>各环节最多能支持多少颗 GPU</h2>
-    <p class="sm-muted">每条横线是 10% 到 90% 的抽样范围，圆点是中位数，按计划的 B300 和 Rubin 比例折算成颗数。竖线是公司计划的需求。横线落在竖线左边的环节会卡住出货。</p>
+    <p class="sm-muted">每条横线是 10% 到 90% 的抽样范围，圆点是中位数，按计划的 B300 和 Rubin 比例折算成颗数，单位百万颗。竖线是公司计划的需求。横线落在竖线左边的环节会卡住出货。</p>
     <div class="sm-chart dash-skeleton" data-draw="ceil" data-source="stages summary" role="img" aria-label="各环节能支持的 GPU 颗数和公司计划需求"></div>
   </section>
 
@@ -81,8 +81,46 @@
 
   <section class="sm-section" id="distribution">
     <h2>2028 财年每股盈利的分布</h2>
-    <p class="sm-muted">每根柱子是一段每股盈利区间里抽样的占比。参照线：原来的供应链情景中心、分析师一致预期，以及需求全部满足时的每股盈利。</p>
+    <p class="sm-muted">横轴是 2028 财年每股盈利（美元），每根柱子是一段区间里抽样的占比。参照线：原来的供应链情景中心、分析师一致预期，以及需求全部满足时的每股盈利。</p>
     <div class="sm-chart dash-skeleton" data-draw="hist" data-source="eps_hist summary" role="img" aria-label="每股盈利的抽样分布和参照线"></div>
+  </section>
+
+  <section class="sm-section" id="history">
+    <h2>历年谁拿走了产能</h2>
+    <p class="sm-muted">每根横条是一年里一个环节按买家的份额。CoWoS 和 HBM 是机构按买家拆分的估计或预测，加速器颗数来自 Epoch AI。CoWoS 一栏的"谷歌 TPU 系"是博通和联发科代工的量，博通还包括 Meta 等。</p>
+    <div class="sm-legend" aria-hidden="true">
+      <span><i class="sm-key" data-key="0"></i>英伟达</span>
+      <span><i class="sm-key" data-key="1"></i>谷歌 TPU 系</span>
+      <span><i class="sm-key" data-key="2"></i>AMD</span>
+      <span><i class="sm-key" data-key="3"></i>亚马逊</span>
+      <span><i class="sm-key" data-key="4"></i>华为</span>
+      <span><i class="sm-key" data-key="muted"></i>其他</span>
+    </div>
+    <div class="sm-chart dash-skeleton" data-draw="shares" data-source="shares" role="img" aria-label="各环节历年按买家的份额"></div>
+    <p class="sm-muted">英伟达的份额在 2025 年见顶，2027 年的预测里用量还在涨，份额却下降，因为谷歌 TPU 和 AMD 涨得更快。HBM 的变化来自谷歌 TPU v8 一次性放量，历史份额不能直接外推。所以模型里 HBM 和载板用"英伟达自己的需求 × 全行业满足率 × 优先系数"，不直接用份额。</p>
+  </section>
+
+  <section class="sm-section" id="backtest">
+    <h2>历史核验：每片 CoWoS 实际封出几颗 GPU</h2>
+    <p class="sm-muted">英伟达当年用掉的 CoWoS 片数（券商估计）对照实际出货颗数（Epoch AI），反推每片实际封出的颗数。竖线是可能的范围，圆点是中间值，横线是模型对 B300 和 Rubin 的取值。</p>
+    <div class="sm-chart dash-skeleton" data-draw="backtest" data-source="backtest" role="img" aria-label="历年每片 CoWoS 实际封装的 GPU 颗数"></div>
+    <div class="sm-tablewrap">
+      <table data-source="backtest" data-row-key="year">
+        <thead>
+          <tr>
+            <th data-field="year">年份</th>
+            <th data-field="fiscal_year">英伟达财年</th>
+            <th class="sm-n" data-field="wafers_k">CoWoS（千片）</th>
+            <th class="sm-n" data-field="units_m">出货（百万颗）</th>
+            <th class="sm-n" data-field="ppw_mid">每片颗数</th>
+            <th class="sm-n" data-field="rev_per_gpu_k_mid">每颗算力收入（千美元）</th>
+            <th data-field="note">说明</th>
+          </tr>
+        </thead>
+        <tbody data-draw="btrows"></tbody>
+      </table>
+    </div>
+    <p class="sm-muted">每颗算力收入来自英伟达 10-K 的算力收入除以出货颗数。供应链情景里每颗 B300 按约 5.07 万美元算，2025 年实际平均约 3.6 万美元。算力收入里还有 CPU 和整机部件，这只是提示单价可能偏高；单价偏高时，做到 75% 增长需要更多颗数。</p>
   </section>
 
   <section class="sm-section" id="chain">
@@ -97,17 +135,17 @@
       <div class="sm-step" data-stage="CoWoS 封装">
         <span class="sm-tag">2 · CoWoS 封装</span>
         <h3>把晶粒和内存装在一块中介层上</h3>
-        <p>（台积电全年 + 封测厂）× 有效比例 × 英伟达份额 × 每片封装颗数 × 良率。</p>
+        <p>英伟达 GPU 用的 CoWoS-L 片数（机构按买家拆分的需求）× 每片实际封出的颗数。每片颗数用 2024–2025 年的实际出货校准。</p>
       </div>
       <div class="sm-step" data-stage="HBM 总量 HBM4（Rubin）">
         <span class="sm-tag">3 · HBM</span>
         <h3>每颗 GPU 配 288 GB</h3>
-        <p>全行业出货 × 英伟达份额 ÷ 每颗用量；其中 HBM4 只能给 Rubin。</p>
+        <p>英伟达自己需要的量 × 全行业满足率 × 优先系数 ÷ 每颗用量；其中 HBM4 只能给 Rubin。</p>
       </div>
       <div class="sm-step" data-stage="ABF 载板">
         <span class="sm-tag">4 · ABF 载板</span>
         <h3>封装底下的多层基板</h3>
-        <p>全行业 AI 载板 × 英伟达份额；Rubin 面积更大，每颗约用 1.33 个 B300 的量。上游的 T-glass 玻纤布也算在这里。</p>
+        <p>英伟达自己需要的量 × (1 − 全行业短缺比例) × 优先系数；Rubin 面积更大，每颗约用 1.4 个 B300 的量。上游的 T-glass 玻纤布也算在这里。</p>
       </div>
       <div class="sm-step" data-stage="整机组装">
         <span class="sm-tag">5 · 整机</span>
@@ -143,11 +181,11 @@
     <summary>这个模型没有考虑的东西</summary>
     <ul>
       <li>价格和成本固定在中间值。供给少的时候价格可能更高，这一块没有建模。</li>
-      <li>英伟达在每个环节的份额是估计。景硕给英伟达的专属载板产能在 2027 年下半年扩大，份额可能偏高。</li>
+      <li>优先系数是估计：英伟达签了专属载板和长期 HBM 合同，但谷歌、AMD 也签了长约，2027 年到位的专属产能有限。</li>
       <li>载板没有公开的绝对产能，只能用公开的短缺比例倒推，而这些比例没说是否只算 AI 载板。</li>
-      <li>其他买家（AMD、谷歌、亚马逊等）的需求没有单独建模，体现在英伟达的份额里。</li>
+      <li>需求结构固定在公司计划（B300 约占六成）。摩根士丹利认为 2027 年以 Rubin 为主（约 700 万颗），结构不同时每个环节的用量也不同。</li>
       <li>数据中心的电力和机房是否到位，属于需求一侧，不在这里。</li>
-      <li>模型没有用历史数据回测过。</li>
+      <li>回测只核验了 CoWoS 一个环节（每片封装颗数）和每颗收入；载板和 HBM 没有历年的英伟达分配数据，无法回测。</li>
     </ul>
   </details>
 </div>
@@ -217,7 +255,9 @@
 
   // 图例颜色和"最紧的环节"高亮：只设样式和 class
   dash.onData(() => {
-    document.querySelectorAll('.sm .sm-key').forEach((k) => { k.style.background = dash.colors[+k.dataset.key] || dash.colors[0]; });
+    document.querySelectorAll('.sm .sm-key').forEach((k) => {
+      k.style.background = k.dataset.key === 'muted' ? 'var(--cds-chart-muted)' : (dash.colors[+k.dataset.key] || dash.colors[0]);
+    });
     const d = dash.data('summary');
     const top = d.status === 'ok' && d.data.length ? d.data[0].binding_top : null;
     document.querySelectorAll('.sm .sm-step').forEach((s) => {
@@ -237,29 +277,28 @@
     const demand = +su.data[0].demand_units;
     el.replaceChildren();
     const W = Math.max(300, el.clientWidth);
-    const rowH = 34, top = 28, bottom = 30;
+    const narrow = W < 520;
+    const rowH = narrow ? 46 : 34, top = 28, bottom = 30;
     const H = top + rows.length * rowH + bottom;
     const svg = d3.select(el).append('svg').attr('width', W).attr('height', H)
       .attr('role', 'img').attr('aria-label', '各环节能支持的 GPU 颗数：' + rows.map((r) => r.stage + ' 中位数 ' + r.p50.toFixed(2) + ' 百万颗').join('；'));
-    const narrow = W < 520;
     const labelW = narrow ? 0 : smTextWidth(svg, rows.map((r) => r.stage), 'sm-label') + 14;
     const valueW = smTextWidth(svg, ['24.00'], 'sm-value') + 10;
     const x0 = labelW, x1 = W - valueW;
     const xmax = d3.max(rows, (r) => r.p90) * 1.04;
     const x = d3.scaleLinear().domain([0, xmax]).range([x0, x1]).nice();
-    const y = (i) => top + i * rowH + rowH / 2 + (narrow ? 6 : 0);
+    const y = (i) => top + i * rowH + rowH / 2 + (narrow ? 9 : 0);
     const ticks = x.ticks(narrow ? 4 : 6);
     svg.append('g').selectAll('line').data(ticks).join('line')
       .attr('x1', (t) => x(t)).attr('x2', (t) => x(t)).attr('y1', top - 6).attr('y2', H - bottom)
       .style('stroke', 'var(--cds-chart-grid)').attr('stroke-width', 1);
     svg.append('g').selectAll('text').data(ticks).join('text')
       .attr('x', (t) => x(t)).attr('y', H - bottom + 18).attr('text-anchor', 'middle').text((t) => d3.format('~g')(t));
-    svg.append('text').attr('x', x1).attr('y', H - 2).attr('text-anchor', 'end').text('百万颗 GPU');
     const g = svg.append('g').selectAll('g').data(rows).join('g');
     if (!narrow) {
       g.append('text').attr('class', 'sm-label').attr('x', 0).attr('y', (d, i) => y(i) + 4).text((d) => d.stage);
     } else {
-      g.append('text').attr('class', 'sm-label').attr('x', x0).attr('y', (d, i) => y(i) - 10).text((d) => d.stage);
+      g.append('text').attr('class', 'sm-label').attr('x', x0).attr('y', (d, i) => y(i) - 15).text((d) => d.stage);
     }
     const color = (d) => d.p50 < demand ? 'var(--cds-chart-status-critical)' : dash.colors[0];
     g.append('line').attr('x1', (d) => x(d.p10)).attr('x2', (d) => x(d.p90))
@@ -384,7 +423,6 @@
     const xt = x.ticks(W < 520 ? 4 : 8);
     svg.append('g').selectAll('text').data(xt).join('text').attr('x', (t) => x(t)).attr('y', H - bottom + 18)
       .attr('text-anchor', 'middle').text((t) => d3.format('~g')(t));
-    svg.append('text').attr('x', W - right).attr('y', H - 2).attr('text-anchor', 'end').text('2028 财年每股盈利（美元）');
     // 10%–90% 区间
     svg.append('rect').attr('x', x(+s.eps_p10)).attr('width', x(+s.eps_p90) - x(+s.eps_p10))
       .attr('y', top - 4).attr('height', H - bottom - top + 4).style('fill', 'var(--cds-chart-muted)').attr('opacity', 0.18);
@@ -410,6 +448,111 @@
         tip.show(e, [smFmt.pct(b.share) + ' 的抽样', '每股盈利 ' + b.lo.toFixed(2) + '–' + b.hi.toFixed(2)]);
       })
       .on('pointerleave blur', () => tip.hide());
+  });
+</script>
+
+<script>
+  window.smBuyers = ['英伟达', '谷歌 TPU 系', 'AMD', '亚马逊', '华为', '其他'];
+  window.smBuyerColor = (b) => { const i = smBuyers.indexOf(b); return i >= 0 && i < 5 ? dash.colors[i] : 'var(--cds-chart-muted)'; };
+  dash.draw('shares', (el) => {
+    const d = dash.data('shares');
+    if (d.status === 'loading') return;
+    el.classList.remove('dash-skeleton');
+    if (d.status !== 'ok' || !d.data.length) { el.replaceChildren(); el.textContent = d.status === 'error' ? '这张图的数据没有加载出来。' : '—'; return; }
+    const rows = d.data.map((r) => ({ tier: r.tier, year: +r.year, buyer: r.buyer, share: +r.share, type: r.type, source: r.source, note: r.note }));
+    const tiers = [...new Set(rows.map((r) => r.tier))];
+    const groups = [];
+    tiers.forEach((t) => {
+      const ys = [...new Set(rows.filter((r) => r.tier === t).map((r) => r.year))].sort();
+      ys.forEach((y) => {
+        const segs = smBuyers.map((b) => rows.find((r) => r.tier === t && r.year === y && r.buyer === b)).filter(Boolean);
+        groups.push({ tier: t, year: y, segs, type: segs[0].type, source: segs[0].source });
+      });
+    });
+    el.replaceChildren();
+    const W = Math.max(300, el.clientWidth);
+    const narrow = W < 520;
+    const rowH = narrow ? 40 : 30, headH = 26;
+    const H = tiers.length * headH + groups.length * rowH + 10;
+    const svg = d3.select(el).append('svg').attr('width', W).attr('height', H)
+      .attr('role', 'img').attr('aria-label', groups.map((g) => g.tier + ' ' + g.year + ' 英伟达 ' + smFmt.pct((g.segs.find((s) => s.buyer === '英伟达') || {}).share, 0)).join('；'));
+    const labels = groups.map((g) => g.year + ' · 英伟达 ' + smFmt.pct((g.segs.find((s) => s.buyer === '英伟达') || { share: 0 }).share, 0));
+    const labelW = narrow ? 0 : smTextWidth(svg, labels, 'sm-label') + 14;
+    const x = d3.scaleLinear().domain([0, 1]).range([labelW, W - 2]);
+    const tip = smTip(el);
+    let yy = 0;
+    tiers.forEach((t) => {
+      yy += headH;
+      svg.append('text').attr('class', 'sm-label').attr('x', 0).attr('y', yy - 8).style('font-weight', '600').text(t);
+      groups.filter((g) => g.tier === t).forEach((g) => {
+        const yb = yy + (narrow ? 18 : 6);
+        const lab = g.year + ' · 英伟达 ' + smFmt.pct((g.segs.find((s) => s.buyer === '英伟达') || { share: 0 }).share, 0) + '（' + g.type + '）';
+        svg.append('text').attr('x', 0).attr('y', narrow ? yy + 12 : yy + 18).text(narrow ? lab : lab.split('（')[0]);
+        let acc = 0;
+        g.segs.forEach((sgm) => {
+          const x0 = x(acc), x1 = x(acc + sgm.share);
+          acc += sgm.share;
+          svg.append('rect').attr('x', x0).attr('width', Math.max(0, x1 - x0 - 2)).attr('y', yb).attr('height', 16).attr('rx', 2)
+            .style('fill', smBuyerColor(sgm.buyer)).attr('tabindex', 0)
+            .on('pointermove focus', function (ev) {
+              const e = ev.clientX != null ? ev : { clientX: el.getBoundingClientRect().left + x0, clientY: this.getBoundingClientRect().top };
+              tip.show(e, [smFmt.pct(sgm.share, 1) + ' · ' + sgm.buyer, g.tier + ' ' + g.year + '（' + g.type + '）', g.source, sgm.note || '']);
+            })
+            .on('pointerleave blur', () => tip.hide());
+        });
+        yy += rowH;
+      });
+    });
+  });
+
+  dash.draw('backtest', (el) => {
+    const d = dash.data('backtest');
+    if (d.status === 'loading') return;
+    el.classList.remove('dash-skeleton');
+    if (d.status !== 'ok' || !d.data.length) { el.replaceChildren(); el.textContent = d.status === 'error' ? '这张图的数据没有加载出来。' : '—'; return; }
+    const rows = d.data.map((r) => ({ year: +r.year, lo: +r.ppw_low, mid: +r.ppw_mid, hi: +r.ppw_high, note: r.note, model: +r.model_ppw_b300 }));
+    const refs = [{ v: rows[0].model, label: '模型 B300 ' + rows[0].model }, { v: 7.5, label: '模型 Rubin 7.5' }];
+    el.replaceChildren();
+    const W = Math.max(300, el.clientWidth), H = 240, left = 34, right = 120, top = 16, bottom = 28;
+    const svg = d3.select(el).append('svg').attr('width', W).attr('height', H)
+      .attr('role', 'img').attr('aria-label', rows.map((r) => r.year + ' 年每片约 ' + r.mid + ' 颗').join('；'));
+    const x = d3.scalePoint().domain(rows.map((r) => r.year)).range([left + 30, W - right]).padding(0.3);
+    const y = d3.scaleLinear().domain([0, d3.max(rows, (r) => r.hi) * 1.1]).range([H - bottom, top]).nice();
+    const yt = y.ticks(5);
+    svg.append('g').selectAll('line').data(yt).join('line').attr('x1', left).attr('x2', W - right + 10)
+      .attr('y1', (t) => y(t)).attr('y2', (t) => y(t)).style('stroke', 'var(--cds-chart-grid)');
+    svg.append('g').selectAll('text').data(yt).join('text').attr('x', left - 6).attr('y', (t) => y(t) + 4).attr('text-anchor', 'end').text((t) => t);
+    svg.append('g').selectAll('text').data(rows).join('text').attr('x', (r) => x(r.year)).attr('y', H - 8).attr('text-anchor', 'middle').text((r) => r.year);
+    refs.forEach((r) => {
+      svg.append('line').attr('x1', left).attr('x2', W - right + 10).attr('y1', y(r.v)).attr('y2', y(r.v))
+        .style('stroke', 'var(--cds-chart-reference)').attr('stroke-width', 1.5);
+      svg.append('text').attr('class', 'sm-ref-label').attr('x', W - right + 14).attr('y', y(r.v) + 4).text(r.label);
+    });
+    const g = svg.append('g').selectAll('g').data(rows).join('g');
+    g.append('line').attr('x1', (r) => x(r.year)).attr('x2', (r) => x(r.year)).attr('y1', (r) => y(r.lo)).attr('y2', (r) => y(r.hi))
+      .style('stroke', dash.colors[0]).attr('stroke-width', 8).attr('stroke-linecap', 'round').attr('opacity', 0.35);
+    g.append('circle').attr('cx', (r) => x(r.year)).attr('cy', (r) => y(r.mid)).attr('r', 5.5)
+      .style('fill', dash.colors[0]).style('stroke', 'var(--color-bg)').attr('stroke-width', 2);
+    g.append('text').attr('class', 'sm-value').attr('x', (r) => x(r.year) + 12).attr('y', (r) => y(r.mid) + 4).text((r) => r.mid.toFixed(1));
+    const tip = smTip(el);
+    g.append('rect').attr('x', (r) => x(r.year) - 24).attr('width', 48).attr('y', top).attr('height', H - top - bottom)
+      .style('fill', 'transparent').attr('tabindex', 0)
+      .on('pointermove focus', function (ev, r) {
+        const e = ev.clientX != null ? ev : { clientX: el.getBoundingClientRect().left + x(r.year), clientY: this.getBoundingClientRect().top + 30 };
+        tip.show(e, ['每片约 ' + r.mid.toFixed(1) + ' 颗', r.year + ' 年，范围 ' + r.lo.toFixed(1) + '–' + r.hi.toFixed(1), r.note]);
+      })
+      .on('pointerleave blur', () => tip.hide());
+  });
+
+  dash.draw('btrows', (tbody) => {
+    const d = dash.data('backtest');
+    if (d.status !== 'ok') { tbody.replaceChildren(); return; }
+    const cols = [['year', (v) => v], ['fiscal_year', (v) => v], ['wafers_k', (v) => d3.format(',')(+v)], ['units_m', (v) => (+v).toFixed(2)],
+      ['ppw_mid', (v) => (+v).toFixed(1)], ['rev_per_gpu_k_mid', (v) => (v == null || v === '') ? '—' : (+v).toFixed(1)], ['note', (v) => v]];
+    d3.select(tbody).selectAll('tr').data(d.data, (r) => r.year).join('tr')
+      .selectAll('td').data((r) => cols.map(([c, f]) => ({ c, v: f(r[c]) }))).join('td')
+      .attr('class', (x) => ['wafers_k', 'units_m', 'ppw_mid', 'rev_per_gpu_k_mid'].includes(x.c) ? 'sm-n' : (x.c === 'note' ? 'sm-note' : null))
+      .text((x) => x.v);
   });
 </script>
 

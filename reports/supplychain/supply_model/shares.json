@@ -1,0 +1,430 @@
+{
+ "rows": [
+  {
+   "tier": "CoWoS",
+   "year": 2025,
+   "buyer": "英伟达",
+   "share": 0.63,
+   "type": "年初预测",
+   "source": "SEMI Vision 经 SemiMedia（2025-01-03）",
+   "note": "",
+   "key": "CoWoS|2025|英伟达"
+  },
+  {
+   "tier": "CoWoS",
+   "year": 2025,
+   "buyer": "谷歌 TPU 系",
+   "share": 0.13,
+   "type": "年初预测",
+   "source": "SEMI Vision 经 SemiMedia（2025-01-03）",
+   "note": "博通（谷歌 TPU、Meta 等）",
+   "key": "CoWoS|2025|谷歌 TPU 系"
+  },
+  {
+   "tier": "CoWoS",
+   "year": 2025,
+   "buyer": "AMD",
+   "share": 0.08,
+   "type": "年初预测",
+   "source": "SEMI Vision 经 SemiMedia（2025-01-03）",
+   "note": "",
+   "key": "CoWoS|2025|AMD"
+  },
+  {
+   "tier": "CoWoS",
+   "year": 2025,
+   "buyer": "亚马逊",
+   "share": 0.08,
+   "type": "年初预测",
+   "source": "SEMI Vision 经 SemiMedia（2025-01-03）",
+   "note": "Marvell（亚马逊、微软）",
+   "key": "CoWoS|2025|亚马逊"
+  },
+  {
+   "tier": "CoWoS",
+   "year": 2025,
+   "buyer": "其他",
+   "share": 0.08,
+   "type": "年初预测",
+   "source": "SEMI Vision 经 SemiMedia（2025-01-03）",
+   "note": "AWS 与其他 3%、英特尔 2%、赛灵思 1%、未分配 2%",
+   "key": "CoWoS|2025|其他"
+  },
+  {
+   "tier": "CoWoS",
+   "year": 2026,
+   "buyer": "英伟达",
+   "share": 0.564,
+   "type": "年内预测",
+   "source": "摩根士丹利 经 36Kr（2026-07-13）",
+   "note": "78 万片 / 138.4 万片",
+   "key": "CoWoS|2026|英伟达"
+  },
+  {
+   "tier": "CoWoS",
+   "year": 2026,
+   "buyer": "谷歌 TPU 系",
+   "share": 0.246,
+   "type": "年内预测",
+   "source": "摩根士丹利 经 36Kr（2026-07-13）",
+   "note": "博通 30 万片 + 联发科 4 万片",
+   "key": "CoWoS|2026|谷歌 TPU 系"
+  },
+  {
+   "tier": "CoWoS",
+   "year": 2026,
+   "buyer": "AMD",
+   "share": 0.094,
+   "type": "年内预测",
+   "source": "摩根士丹利 经 36Kr（2026-07-13）",
+   "note": "含 5 万片 Venice CPU",
+   "key": "CoWoS|2026|AMD"
+  },
+  {
+   "tier": "CoWoS",
+   "year": 2026,
+   "buyer": "亚马逊",
+   "share": 0.064,
+   "type": "年内预测",
+   "source": "摩根士丹利 经 36Kr（2026-07-13）",
+   "note": "Annapurna + 世芯",
+   "key": "CoWoS|2026|亚马逊"
+  },
+  {
+   "tier": "CoWoS",
+   "year": 2026,
+   "buyer": "其他",
+   "share": 0.032,
+   "type": "年内预测",
+   "source": "摩根士丹利 经 36Kr（2026-07-13）",
+   "note": "Marvell、创意、赛灵思、思科",
+   "key": "CoWoS|2026|其他"
+  },
+  {
+   "tier": "CoWoS",
+   "year": 2027,
+   "buyer": "英伟达",
+   "share": 0.456,
+   "type": "预测",
+   "source": "摩根士丹利 经 36Kr（2026-07-13）",
+   "note": "122.2 万片 / 268.2 万片；其中 GPU 用 CoWoS-L 91 万片",
+   "key": "CoWoS|2027|英伟达"
+  },
+  {
+   "tier": "CoWoS",
+   "year": 2027,
+   "buyer": "谷歌 TPU 系",
+   "share": 0.247,
+   "type": "预测",
+   "source": "摩根士丹利 经 36Kr（2026-07-13）",
+   "note": "博通 48.4 万片 + 联发科 18 万片",
+   "key": "CoWoS|2027|谷歌 TPU 系"
+  },
+  {
+   "tier": "CoWoS",
+   "year": 2027,
+   "buyer": "AMD",
+   "share": 0.198,
+   "type": "预测",
+   "source": "摩根士丹利 经 36Kr（2026-07-13）",
+   "note": "约一半是封测厂封装的 Venice CPU",
+   "key": "CoWoS|2027|AMD"
+  },
+  {
+   "tier": "CoWoS",
+   "year": 2027,
+   "buyer": "亚马逊",
+   "share": 0.047,
+   "type": "预测",
+   "source": "摩根士丹利 经 36Kr（2026-07-13）",
+   "note": "",
+   "key": "CoWoS|2027|亚马逊"
+  },
+  {
+   "tier": "CoWoS",
+   "year": 2027,
+   "buyer": "其他",
+   "share": 0.052,
+   "type": "预测",
+   "source": "摩根士丹利 经 36Kr（2026-07-13）",
+   "note": "Marvell、创意、赛灵思、思科",
+   "key": "CoWoS|2027|其他"
+  },
+  {
+   "tier": "HBM",
+   "year": 2024,
+   "buyer": "英伟达",
+   "share": 0.61,
+   "type": "事后估计",
+   "source": "TrendForce FMS 2025（搜索摘要）",
+   "note": "",
+   "key": "HBM|2024|英伟达"
+  },
+  {
+   "tier": "HBM",
+   "year": 2024,
+   "buyer": "谷歌 TPU 系",
+   "share": 0.12,
+   "type": "事后估计",
+   "source": "TrendForce FMS 2025（搜索摘要）",
+   "note": "",
+   "key": "HBM|2024|谷歌 TPU 系"
+  },
+  {
+   "tier": "HBM",
+   "year": 2024,
+   "buyer": "AMD",
+   "share": 0.11,
+   "type": "事后估计",
+   "source": "TrendForce FMS 2025（搜索摘要）",
+   "note": "",
+   "key": "HBM|2024|AMD"
+  },
+  {
+   "tier": "HBM",
+   "year": 2024,
+   "buyer": "亚马逊",
+   "share": 0.07,
+   "type": "事后估计",
+   "source": "TrendForce FMS 2025（搜索摘要）",
+   "note": "",
+   "key": "HBM|2024|亚马逊"
+  },
+  {
+   "tier": "HBM",
+   "year": 2024,
+   "buyer": "其他",
+   "share": 0.09,
+   "type": "事后估计",
+   "source": "TrendForce FMS 2025（搜索摘要）",
+   "note": "含中国买家",
+   "key": "HBM|2024|其他"
+  },
+  {
+   "tier": "HBM",
+   "year": 2025,
+   "buyer": "英伟达",
+   "share": 0.68,
+   "type": "年中预测",
+   "source": "TrendForce FMS 2025（搜索摘要）",
+   "note": "Epoch：2025 年第四季度超过 75%",
+   "key": "HBM|2025|英伟达"
+  },
+  {
+   "tier": "HBM",
+   "year": 2025,
+   "buyer": "谷歌 TPU 系",
+   "share": 0.09,
+   "type": "年中预测",
+   "source": "TrendForce FMS 2025（搜索摘要）",
+   "note": "",
+   "key": "HBM|2025|谷歌 TPU 系"
+  },
+  {
+   "tier": "HBM",
+   "year": 2025,
+   "buyer": "AMD",
+   "share": 0.1,
+   "type": "年中预测",
+   "source": "TrendForce FMS 2025（搜索摘要）",
+   "note": "",
+   "key": "HBM|2025|AMD"
+  },
+  {
+   "tier": "HBM",
+   "year": 2025,
+   "buyer": "亚马逊",
+   "share": 0.08,
+   "type": "年中预测",
+   "source": "TrendForce FMS 2025（搜索摘要）",
+   "note": "",
+   "key": "HBM|2025|亚马逊"
+  },
+  {
+   "tier": "HBM",
+   "year": 2025,
+   "buyer": "其他",
+   "share": 0.05,
+   "type": "年中预测",
+   "source": "TrendForce FMS 2025（搜索摘要）",
+   "note": "",
+   "key": "HBM|2025|其他"
+  },
+  {
+   "tier": "HBM",
+   "year": 2027,
+   "buyer": "英伟达",
+   "share": 0.36,
+   "type": "预测",
+   "source": "摩根士丹利 经金色财经（2026-11-10）",
+   "note": "8 月版本 37.3%（181 亿 Gb）",
+   "key": "HBM|2027|英伟达"
+  },
+  {
+   "tier": "HBM",
+   "year": 2027,
+   "buyer": "谷歌 TPU 系",
+   "share": 0.35,
+   "type": "预测",
+   "source": "摩根士丹利 经金色财经（2026-11-10）",
+   "note": "几乎全是 12 层 HBM3E（TPU v8i、v8t）",
+   "key": "HBM|2027|谷歌 TPU 系"
+  },
+  {
+   "tier": "HBM",
+   "year": 2027,
+   "buyer": "AMD",
+   "share": 0.16,
+   "type": "预测",
+   "source": "摩根士丹利 经金色财经（2026-11-10）",
+   "note": "8 月版本 12.1%",
+   "key": "HBM|2027|AMD"
+  },
+  {
+   "tier": "HBM",
+   "year": 2027,
+   "buyer": "亚马逊",
+   "share": 0.05,
+   "type": "预测",
+   "source": "摩根士丹利 经金色财经（2026-11-10）",
+   "note": "",
+   "key": "HBM|2027|亚马逊"
+  },
+  {
+   "tier": "HBM",
+   "year": 2027,
+   "buyer": "其他",
+   "share": 0.08,
+   "type": "预测",
+   "source": "摩根士丹利 经金色财经（2026-11-10）",
+   "note": "创意客户约 3%、微软约 2%、Meta 约 2%",
+   "key": "HBM|2027|其他"
+  },
+  {
+   "tier": "加速器颗数",
+   "year": 2024,
+   "buyer": "英伟达",
+   "share": 0.497,
+   "type": "事后估计",
+   "source": "Epoch AI（2026-12-02 数据）",
+   "note": "383 万颗",
+   "key": "加速器颗数|2024|英伟达"
+  },
+  {
+   "tier": "加速器颗数",
+   "year": 2024,
+   "buyer": "谷歌 TPU 系",
+   "share": 0.283,
+   "type": "事后估计",
+   "source": "Epoch AI（2026-12-02 数据）",
+   "note": "218 万颗",
+   "key": "加速器颗数|2024|谷歌 TPU 系"
+  },
+  {
+   "tier": "加速器颗数",
+   "year": 2024,
+   "buyer": "AMD",
+   "share": 0.062,
+   "type": "事后估计",
+   "source": "Epoch AI（2026-12-02 数据）",
+   "note": "48 万颗",
+   "key": "加速器颗数|2024|AMD"
+  },
+  {
+   "tier": "加速器颗数",
+   "year": 2024,
+   "buyer": "亚马逊",
+   "share": 0.096,
+   "type": "事后估计",
+   "source": "Epoch AI（2026-12-02 数据）",
+   "note": "74 万颗",
+   "key": "加速器颗数|2024|亚马逊"
+  },
+  {
+   "tier": "加速器颗数",
+   "year": 2024,
+   "buyer": "华为",
+   "share": 0.058,
+   "type": "事后估计",
+   "source": "Epoch AI（2026-12-02 数据）",
+   "note": "45 万颗",
+   "key": "加速器颗数|2024|华为"
+  },
+  {
+   "tier": "加速器颗数",
+   "year": 2024,
+   "buyer": "其他",
+   "share": 0.003,
+   "type": "事后估计",
+   "source": "Epoch AI（2026-12-02 数据）",
+   "note": "寒武纪；Meta、微软、英特尔未覆盖",
+   "key": "加速器颗数|2024|其他"
+  },
+  {
+   "tier": "加速器颗数",
+   "year": 2025,
+   "buyer": "英伟达",
+   "share": 0.466,
+   "type": "事后估计",
+   "source": "Epoch AI（2026-12-02 数据）",
+   "note": "448 万颗",
+   "key": "加速器颗数|2025|英伟达"
+  },
+  {
+   "tier": "加速器颗数",
+   "year": 2025,
+   "buyer": "谷歌 TPU 系",
+   "share": 0.281,
+   "type": "事后估计",
+   "source": "Epoch AI（2026-12-02 数据）",
+   "note": "270 万颗",
+   "key": "加速器颗数|2025|谷歌 TPU 系"
+  },
+  {
+   "tier": "加速器颗数",
+   "year": 2025,
+   "buyer": "AMD",
+   "share": 0.046,
+   "type": "事后估计",
+   "source": "Epoch AI（2026-12-02 数据）",
+   "note": "44 万颗",
+   "key": "加速器颗数|2025|AMD"
+  },
+  {
+   "tier": "加速器颗数",
+   "year": 2025,
+   "buyer": "亚马逊",
+   "share": 0.112,
+   "type": "事后估计",
+   "source": "Epoch AI（2026-12-02 数据）",
+   "note": "108 万颗",
+   "key": "加速器颗数|2025|亚马逊"
+  },
+  {
+   "tier": "加速器颗数",
+   "year": 2025,
+   "buyer": "华为",
+   "share": 0.083,
+   "type": "事后估计",
+   "source": "Epoch AI（2026-12-02 数据）",
+   "note": "80 万颗",
+   "key": "加速器颗数|2025|华为"
+  },
+  {
+   "tier": "加速器颗数",
+   "year": 2025,
+   "buyer": "其他",
+   "share": 0.011,
+   "type": "事后估计",
+   "source": "Epoch AI（2026-12-02 数据）",
+   "note": "寒武纪；Meta、微软、英特尔未覆盖",
+   "key": "加速器颗数|2025|其他"
+  }
+ ],
+ "meta": [
+  {
+   "label": "文件",
+   "value": "data/supplychain/allocation_shares.csv"
+  }
+ ]
+}

@@ -6,12 +6,13 @@ stockanalysis supply-model → reports/supplychain/NVDA_supply_model.md
 
 from __future__ import annotations
 
+import csv
 import json
 from datetime import date
 from pathlib import Path
 
 from . import supply_model as smod
-from .inputs import Dataset, load_sources
+from .inputs import DATA, Dataset, load_sources
 from .nvidia import CENTER, Nvidia
 from .render import _n, _p, _table
 from .supply_model import SupplyModel, summarize
@@ -19,12 +20,50 @@ from .supply_model import SupplyModel, summarize
 STAGE_NOTE = {
     "逻辑晶圆（N3，Rubin）": "英伟达拿到的 N3 晶圆 × 每片能切出的好晶粒 ÷ 2",
     "逻辑晶圆（4NP，B300）": "英伟达拿到的 4NP 晶圆 × 每片能切出的好晶粒 ÷ 2",
-    "CoWoS 封装": "CoWoS 全年产能 × 有效比例 × 英伟达份额 × 每片封装颗数 × 良率",
-    "HBM 总量": "全行业 HBM × 英伟达份额 ÷ 每颗 288 GB",
+    "CoWoS 封装": "英伟达 GPU 用的 CoWoS-L 片数 × 每片实际封出的颗数（回测校准）",
+    "HBM 总量": "英伟达按计划需要的 HBM × 全行业满足率 × 优先系数 ÷ 每颗 288 GB",
     "HBM4（Rubin）": "其中 HBM4 只能给 Rubin",
-    "ABF 载板": "全行业 AI 载板 × 英伟达份额 ÷ 每颗用量（Rubin 1.33）",
+    "ABF 载板": "英伟达按计划需要的载板 × (1 − 全行业短缺比例) × 优先系数 ÷ 每颗用量",
     "整机组装": "NVL72 机柜数 × 72 ÷ 装进机柜的比例",
 }
+
+
+BUYERS = ("英伟达", "谷歌 TPU 系", "AMD", "亚马逊", "华为", "其他")
+
+
+def _read_csv(name: str) -> list[dict]:
+    with (DATA / name).open(newline="") as f:
+        return list(csv.DictReader(f))
+
+
+def share_rows() -> list[dict]:
+    """各级（CoWoS、HBM、加速器颗数）历年按买家的份额。"""
+    rows = []
+    for r in _read_csv("allocation_shares.csv"):
+        rows.append({"tier": r["tier"], "year": int(r["year"]), "buyer": r["buyer"], "share": float(r["share"]),
+                     "type": r["type"], "source": r["source"], "note": r["note"],
+                     "key": f"{r['tier']}|{r['year']}|{r['buyer']}"})
+    return rows
+
+
+def backtest_rows(m: Nvidia) -> list[dict]:
+    """历年：英伟达 CoWoS 片数 × 出货颗数 → 每片实际封装颗数；SEC 算力收入 ÷ 颗数 → 每颗收入。"""
+    out = []
+    for r in _read_csv("backtest_history.csv"):
+        wl, wm, wh = (float(r[k]) for k in ("nvda_cowos_kw_low", "nvda_cowos_kw_mid", "nvda_cowos_kw_high"))
+        ul, um, uh = (float(r[k]) for k in ("units_low", "units_mid", "units_high"))
+        rev = float(r["compute_rev_bn"]) if r["compute_rev_bn"] else None
+        out.append({"year": int(r["year"]), "fiscal_year": r["fiscal_year"],
+                    "wafers_k": wm, "units_m": um,
+                    "ppw_low": round(ul / wh * 1000, 1), "ppw_mid": round(um / wm * 1000, 1),
+                    "ppw_high": round(uh / wl * 1000, 1),
+                    "compute_rev_bn": rev,
+                    "rev_per_gpu_k_low": round(rev / uh, 1) if rev else None,
+                    "rev_per_gpu_k_mid": round(rev / um, 1) if rev else None,
+                    "rev_per_gpu_k_high": round(rev / ul, 1) if rev else None,
+                    "model_ppw_b300": None, "v41_asp_b300_k": round(m.asp_b300, 2),
+                    "basis": f"{r['cowos_basis']}；出货：{r['units_basis']}", "note": r["note"]})
+    return out
 
 
 def build(ds: Dataset, n: int = 20000) -> dict:
@@ -34,7 +73,11 @@ def build(ds: Dataset, n: int = 20000) -> dict:
     t = sm.tornado()
     m = Nvidia(ds)
     center = m.scenarios()[CENTER].eps
-    return {"sm": sm, "sim": sim, "s": s, "t": t, "consensus": m.cons_eps, "center": center}
+    bt = backtest_rows(m)
+    for row in bt:
+        row["model_ppw_b300"] = sm.vars["ppw_b300"].mode
+    return {"sm": sm, "sim": sim, "s": s, "t": t, "consensus": m.cons_eps, "center": center,
+            "shares": share_rows(), "backtest": bt}
 
 
 def _meta(code_path: Path) -> list[dict]:
@@ -74,7 +117,12 @@ def json_files(r: dict) -> dict[str, dict]:
     variables = [{"stage": v.stage, "label": v.label, "unit": v.unit, "low": v.low, "mode": v.mode, "high": v.high,
                   "kind": v.kind, "src": "、".join(v.src), "note": v.note} for v in sm.vars.values()]
     tornado_meta = meta + [{"label": "基准", "value": f"所有变量取中间值时每股盈利 {base_eps:.2f}"}]
-    return {"summary.json": {"rows": summary, "meta": meta},
+    bt_meta = [{"label": "输入", "value": "data/supplychain/backtest_history.csv（CoWoS 片数：券商估计；出货：Epoch AI；"
+                                         "算力收入：英伟达 10-K 的 XBRL 平台拆分）"},
+               {"label": "算法", "value": "每片颗数 = 出货 ÷ CoWoS 片数（低 = 出货低 ÷ 片数高）；每颗收入 = 算力收入 ÷ 出货"}]
+    return {"shares.json": {"rows": r["shares"], "meta": [{"label": "文件", "value": "data/supplychain/allocation_shares.csv"}]},
+            "backtest.json": {"rows": r["backtest"], "meta": bt_meta},
+            "summary.json": {"rows": summary, "meta": meta},
             "stages.json": {"rows": stages, "meta": meta},
             "tornado.json": {"rows": tornado, "meta": tornado_meta},
             "eps_hist.json": {"rows": hist, "meta": meta},
@@ -96,6 +144,9 @@ def render_markdown(r: dict, today: date | None = None) -> str:
     s, t, sm = r["s"], r["t"], r["sm"]
     sources = load_sources()
     d = s["demand"]
+    top = max(s["binding_share"], key=s["binding_share"].get)
+    moving = [row.label for row in t.itertuples() if row.swing > 1e-9]
+    flat = [row.label for row in t.itertuples() if row.swing <= 1e-9]
     out = ["# 英伟达 2027 年供给：第一性原理模型", "",
            f"- 生成日期：{today}；模型：`src/stockanalysis/supplychain/supply_model.py`；"
            "输入：`data/supplychain/nvda_supply_model.toml`（每个变量 低 / 中 / 高）",
@@ -103,20 +154,24 @@ def render_markdown(r: dict, today: date | None = None) -> str:
            f"- 三角分布抽样 {s['n']:,} 次。价格和成本取中心值（Rubin 每颗收入是 B300 的 2.0 倍、涨价 15%、成本中档），"
            "所以每股盈利的分布只反映供给的不确定性。不构成投资建议。", "",
            "## 结论", "",
-           f"- 最先卡住的几乎总是 ABF 载板（{_p(s['binding_share'].get('ABF 载板', 0))} 的抽样）；"
-           f"供给全部够用、需求能全部满足的只有 {_p(s['demand_met_share'])}。",
+           f"- 最常最先卡住出货的是 {top}（{_p(s['binding_share'][top])} 的抽样）；供给全部够用、需求能全部满足的占 "
+           f"{_p(s['demand_met_share'], 2)}。",
            f"- 出货颗数 P10 / P50 / P90：{s['units'][10]:.2f} / {s['units'][50]:.2f} / {s['units'][90]:.2f} 百万颗，"
            f"中位数是计划的 {_p(s['units'][50] / d['total'])}。",
            f"- 2028 财年每股盈利 P10 / P50 / P90：{s['eps'][10]:.2f} / {s['eps'][50]:.2f} / {s['eps'][90]:.2f}；"
            f"需求全部满足时 {s['eps_full_demand']:.2f}，一致预期 {r['consensus']:.2f}，原情景中心 {r['center']:.2f}。",
-           "- 只有三个变量会改变结果：全行业 AI 载板供给、英伟达拿到的载板份额、每颗 Rubin 用多少载板。"
-           "其他 18 个变量各自取低值或高值，结果都不变，因为载板先卡住。", "",
+           "- 第二、第三紧的环节离计划需求也不远：" + "；".join(
+               f"{k} 中位数 {q[50]:.2f}" for k, q in sorted(s["ceil"].items(), key=lambda kv: kv[1][50])[1:3]) + "。",
+           f"- 所有变量取中间值时，单独改一个变量能改变结果的只有：{'、'.join(moving)}。其余 {len(flat)} 个变量单独变化时结果不变，"
+           "因为最紧的环节先卡住。", "",
            "## 各环节能支持的 GPU 颗数（百万颗，按计划的 B300 / Rubin 结构）", ""]
     rows = []
     for k, q in sorted(s["ceil"].items(), key=lambda kv: kv[1][50]):
         rows.append([k, _n(q[10], 2), _n(q[50], 2), _n(q[90], 2), _p(s["binding_share"].get(k, 0.0)), STAGE_NOTE[k]])
     out += _table(["环节", "P10", "P50", "P90", "最先卡住的比例", "怎么算"], rows, right={1, 2, 3, 4})
-    out += ["", f"计划需求合计 {d['total']:.2f}。上限低于它的环节会卡住出货。", "",
+    out += ["", f"计划需求合计 {d['total']:.2f}。上限低于它的环节会卡住出货。", ""]
+    out += _history_md(r)
+    out += [
             "## 只改一个变量（其他取中间值）", "",
             f"所有变量取中间值时，每股盈利 {t.attrs['base_eps']:.2f}，出货 {t.attrs['base_units']:.2f} 百万颗。", ""]
     trows = [[row.label, f"{row.eps_low:.2f}", f"{row.eps_high:.2f}", f"{row.units_low:.2f}", f"{row.units_high:.2f}"]
@@ -138,6 +193,40 @@ def render_markdown(r: dict, today: date | None = None) -> str:
         out.append(f"- `{sid}`：{src['title']}（{src['date']}，{src['basis']}）{url}")
     out.append("")
     return "\n".join(out)
+
+
+def _history_md(r: dict) -> list[str]:
+    out = ["## 历年谁拿走了产能（按买家的份额）", "",
+           "CoWoS 和 HBM 是按买家拆分的需求或分配估计，加速器颗数来自 Epoch AI。谷歌 TPU 系在 CoWoS 一栏是博通和联发科代工的量，"
+           "博通还包括 Meta 等；亚马逊在 CoWoS 一栏 2025 年是 Marvell（也做微软的芯片）。", ""]
+    tiers = {}
+    for row in r["shares"]:
+        tiers.setdefault((row["tier"], row["year"]), {})[row["buyer"]] = row
+    rows = []
+    for (tier, year), b in tiers.items():
+        src = next(iter(b.values()))
+        rows.append([tier, str(year), src["type"]] + [_p(b[x]["share"], 0) if x in b else "—" for x in BUYERS] + [src["source"]])
+    out += _table(["环节", "年份", "类型"] + list(BUYERS) + ["来源"], rows, right=set(range(3, 3 + len(BUYERS))))
+    out += ["", "- 英伟达的份额在 2025 年见顶：CoWoS 约 63%，HBM 约 68%（第四季度超过 75%）。",
+            "- 2027 年的预测里，英伟达的用量还在增长，但份额下降：CoWoS 约 46%，HBM 约 36%。谷歌 TPU 和 AMD 的需求涨得更快。",
+            "- 历史份额不能直接外推到 2027 年：HBM 的份额变化来自谷歌 TPU v8 一次性放量，是需求一侧的跳变。"
+            "所以模型里 HBM 和载板用\"英伟达自己的需求 × 全行业满足率 × 优先系数\"，不直接用份额。", "",
+            "## 历史回测：产能 × 每片颗数能不能对上实际出货", ""]
+    rows = []
+    for b in r["backtest"]:
+        rows.append([str(b["year"]), b["fiscal_year"], _n(b["wafers_k"], 0), _n(b["units_m"], 2),
+                     f"{b['ppw_mid']:.1f}（{b['ppw_low']:.1f}–{b['ppw_high']:.1f}）",
+                     "—" if b["rev_per_gpu_k_mid"] is None else f"{b['rev_per_gpu_k_mid']:.1f}（{b['rev_per_gpu_k_low']:.1f}–{b['rev_per_gpu_k_high']:.1f}）",
+                     b["note"]])
+    out += _table(["年份", "英伟达财年", "英伟达 CoWoS（千片）", "出货（百万颗）", "每片实际封装颗数", "每颗算力收入（千美元）", "说明"],
+                  rows, right={2, 3})
+    b0 = r["backtest"][0]
+    out += ["", f"- Blackwell 时代每片 CoWoS 实际只封出约 8–10 颗 GPU。模型的 B300 中间值取 {b0['model_ppw_b300']:g}，"
+            "原来的第一版取 12 × 95% 良率，偏高。",
+            f"- 情景里 B300 每颗算力收入按 {b0['v41_asp_b300_k']:.2f} 千美元（v4.1 反推），2025 年实际平均约 36 千美元，"
+            "2026 年粗算约 44 千美元。算力收入里还有 CPU 和整机部件，2026 年出货只到第三季度，所以这只是提示：单价可能偏高。"
+            "单价偏高时，做到 75% 增长需要更多颗数，供给缺口会更大。", ""]
+    return out
 
 
 def _g(x: float) -> str:

@@ -1,0 +1,4 @@
+year,fiscal_year,nvda_cowos_kw_low,nvda_cowos_kw_mid,nvda_cowos_kw_high,units_low,units_mid,units_high,compute_rev_bn,cowos_basis,units_basis,note
+2024,FY2025,185,204,222,3.16,3.83,4.63,102.20,摩根士丹利全年需求 37 万片 × 英伟达 50%–60%,Epoch AI,Hopper 为主（CoWoS-S），B200 只有 20 万颗
+2025,FY2026,413,434,448,3.76,4.48,5.34,162.36,摩根士丹利全年 68.9 万片 × 英伟达 60%–65%,Epoch AI,Blackwell 占 72%
+2026,FY2027,600,650,700,5.19,5.40,6.10,,CoWoS-L 约 65 万片（由摩根士丹利 2027 年 +40% 反推）,Epoch 部分年 5.19 / 摩根士丹利 5.4,部分年和预测；Blackwell 为主
