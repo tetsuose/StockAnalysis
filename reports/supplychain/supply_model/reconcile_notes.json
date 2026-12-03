@@ -22,7 +22,15 @@
    "ibiden_nvda_lo": 1.39,
    "ibiden_nvda_hi": 1.72,
    "ibiden_load": 1.8,
-   "ibiden_share26": 0.5
+   "ibiden_share26": 0.5,
+   "film24": 14.17,
+   "sub_total_lo": 0.62,
+   "sub_total": 1.09,
+   "sub_total_hi": 1.79,
+   "ai_area_share_lo": 0.014,
+   "ai_area_share_hi": 0.046,
+   "ai_film_share_lo": 0.027,
+   "ai_film_share_hi": 0.068
   }
  ],
  "meta": [
@@ -32,7 +40,7 @@
   },
   {
    "label": "输入",
-   "value": "data/supplychain/chip_content.csv、chip_mix.csv、units_by_family.csv、epoch_components.csv、topdown.csv、reconcile_evidence.csv"
+   "value": "data/supplychain/chip_content.csv、chip_mix.csv、units_by_family.csv、epoch_components.csv、topdown.csv、reconcile_evidence.csv、film_assumptions.csv"
   }
  ]
 }

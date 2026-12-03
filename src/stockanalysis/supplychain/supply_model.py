@@ -14,7 +14,9 @@
 - 每片晶圆的晶粒数 = π r² ÷ A − π d ÷ √(2A)（r = 150 mm，d = 300 mm）
 - 良率 = e^(−A·D0)（泊松），有缺陷的晶粒有一部分可以屏蔽后使用：有效良率 = Y + (1 − Y) × 可降级比例
 - 每颗 GPU 两个计算晶粒
-- CoWoS 资源 = 英伟达 GPU 用的 CoWoS-L 片数（机构按买家拆分的需求 × 满足率）；每片封装颗数用 2024–2025 年回测校准
+- CoWoS 资源 = 英伟达 GPU 用的 CoWoS-L 片数（机构按买家拆分的需求 × 满足率）；
+  每片当年能出货的颗数 = 几何良品数（Epoch：B300 16 个位置、Rubin 9 个，乘封装良率）× 校准系数 × 备料时差，
+  后两项用 2024–2025 年逐层核对的结果（三项相乘正好等于回测的每片约 10 颗）
 - HBM：英伟达能拿到的 = 自己按计划需要的量 × min(1, 全行业满足率 × 优先系数)，两种 GPU 都用（每颗 288 GB）；
   其中 HBM4 = 总量 × HBM4 比例，只给 Rubin
 - 载板：英伟达能拿到的 = 自己按计划需要的量 × min(1, (1 − 全行业短缺比例) × 优先系数)；Rubin 每颗用约 1.4 个 B300 当量
@@ -94,6 +96,12 @@ def effective_yield(area_mm2, d0, salvage):
     return y + (1 - y) * salvage
 
 
+def cowos_ppw(x: dict) -> tuple:
+    """每片 CoWoS 当年能出货的颗数：几何良品数 × 校准系数 × 备料时差（B300, Rubin）。"""
+    k = x["cowos_calib"] * x["cowos_timing"]
+    return x["cowos_geo_b300"] * k, x["cowos_geo_rubin"] * k
+
+
 def gpus_per_wafer(area_mm2, d0, salvage):
     return dies_per_wafer(area_mm2) * effective_yield(area_mm2, d0, salvage) / 2
 
@@ -105,6 +113,7 @@ def stages(x: dict, gb_per_gpu: float, demand_b: float, demand_r: float) -> dict
     gpw_r = gpus_per_wafer(x["die_area_mm2"], x["d0_n3"], x["salvage"])
     gpw_b = gpus_per_wafer(x["die_area_mm2"], x["d0_n4"], x["salvage"])
     zero = 0.0 * gpw_r
+    ppw_b, ppw_r = cowos_ppw(x)
     hbm_need = (demand_b + demand_r) * hbm_per_m
     hbm_total = hbm_need * np.minimum(1.0, x["hbm_fill"] * x["hbm_priority"])
     sub_need = demand_b * 1.0 + demand_r * x["rubin_sub_idx"]
@@ -112,7 +121,7 @@ def stages(x: dict, gb_per_gpu: float, demand_b: float, demand_r: float) -> dict
     return {
         "逻辑晶圆（N3，Rubin）": (x["n3_kwpm_nvda"] * 12, zero, 1000 / gpw_r),
         "逻辑晶圆（4NP，B300）": (x["n4_kwpm_nvda"] * 12, 1000 / gpw_b, zero),
-        "CoWoS 封装": (x["nvda_cowos_gpu_kw"] + zero, 1000 / x["ppw_b300"], 1000 / x["ppw_rubin"]),
+        "CoWoS 封装": (x["nvda_cowos_gpu_kw"] + zero, 1000 / ppw_b, 1000 / ppw_r),
         "HBM 总量": (hbm_total + zero, hbm_per_m + zero, hbm_per_m + zero),
         "HBM4（Rubin）": (hbm_total * x["hbm4_share"], zero, hbm_per_m + zero),
         "ABF 载板": (sub_alloc + zero, 1.0 + zero, x["rubin_sub_idx"] + zero),

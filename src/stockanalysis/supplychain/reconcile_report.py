@@ -19,7 +19,7 @@ GBIT_PER_GB = 8
 
 def build() -> dict:
     return {"history": rc.history(), "packages": rc.packages(), "totals": rc.totals(),
-            "residual": rc.residual(), "gens": rc.generations(), "substrate": rc.substrate(),
+            "residual": rc.residual(), "gens": rc.generations(), "substrate": rc.substrate(), "film": rc.film_check(),
             "chips": rc.load_chips(), "units": rc.load_units(), "evidence": rc.load_evidence()}
 
 
@@ -113,7 +113,7 @@ def render_markdown(r: dict, today: date | None = None) -> str:
     tot = {(x["year"], x["tier"]): x for x in r["totals"]}
     out = ["# AI 加速器供应链逐层核对：出货、HBM、CoWoS、载板（2024–2027）", "",
            f"- 生成日期：{today}；代码：`src/stockanalysis/supplychain/reconcile.py`；"
-           "输入：`data/supplychain/` 下的 chip_content、chip_mix、units_by_family、epoch_components、topdown、reconcile_evidence 六个表",
+           "输入：`data/supplychain/` 下的 chip_content、chip_mix、units_by_family、epoch_components、topdown、reconcile_evidence、film_assumptions 七个表",
            "- 第一性原理：每颗加速器 = 1 个封装 = 1 片 ABF 载板 + 若干颗 HBM + 一块 CoWoS 中介层。"
            "所以\"载板片数\"就是\"封装颗数\"，HBM 和载板对不对得上，等于 HBM 推出来的颗数和出货颗数对不对得上。",
            "- 比值 = 自上而下 ÷ 自下而上。差 15% 以内算\"对得上\"，15%–35% 算\"大致\"，超过 35% 算\"对不上\"。",
@@ -241,9 +241,10 @@ def render_markdown(r: dict, today: date | None = None) -> str:
             "- 英特尔 Gaudi 没有可靠的颗数：媒体说 2025 年目标从 30–35 万颗降到 20–25 万颗，英特尔没有确认；Epoch 也不覆盖。",
             "- 华为 2024–2025 年用的是三星、海力士在管制前卖出的 HBM2E 库存；2026 年起转向长鑫和自研 HBM，不在三大内存厂的总量里。", ""]
     out += _substrate_md(r, ib)
+    out += _film_md(r)
     out += _gaps_md()
     out += ["## 来源", "",
-            "每一行数据的来源和链接都在 `data/supplychain/` 的六个表里。主要来源：",
+            "每一行数据的来源和链接都在 `data/supplychain/` 的七个表里。主要来源：",
             "- Epoch AI：芯片出货 https://epoch.ai/data/ai_chip_sales_timelines_by_chip.csv ；组件 https://epoch.ai/data/ai-chip-components-documentation/methodology",
             "- TrendForce FMS 2025（Ellie Wang，只看到搜索摘要）https://files.futurememorystorage.com/proceedings/2025/20250805_BMKT-102-1_Ellie-Wang.pdf",
             "- 摩根士丹利 CoWoS 按客户（经 36Kr 2026-07-13）https://eu.36kr.com/en/p/3892020701149697 ；HBM 按客户（经 Gate.com 2026-08-11）"
@@ -334,15 +335,50 @@ def _substrate_md(r: dict, ib: dict) -> list[str]:
             f"- 摩根士丹利 10 月说\"英伟达 2027 年载板需求大致持平\"，但按计划颗数 × Rubin 更大的载板算，英伟达 2027 年载板面积是 2026 年的 "
             f"{s27['lo'] / s26['hi']:.2f}–{s27['hi'] / s26['lo']:.2f} 倍。"
             "这句话可能指份额，也可能是摩根士丹利预期 Rubin 颗数更少，原文没看到。",
-            "- 行业层面也对不上：法人说 2025 年 AI 芯片占 ABF 需求面积约 35%，但已知的 AI 加速器载板面积加起来远小于 PC 和服务器 CPU 的载板面积。"
-            "可能是层数、良率、裁切损耗的算法不同；没有全行业载板面积的公开数，没法核对。", ""]
+            "- 行业层面的 AI 占比和芯片颗数对不上，见下一节。", ""]
+    return out
+
+
+def _film_md(r: dict) -> list[str]:
+    f = r["film"]
+    a = f["assumptions"]
+    t = f["total"]
+    out = ["## 用 ABF 膜面积估算载板面积", "",
+           "ABF 膜是载板每一层增层的绝缘材料。做一片载板时，每加一层增层，就要用一层膜盖满整块板面（510×515 mm 左右）。所以：", "",
+           "```", "膜面积 = 载板面积 × 增层数 ÷（板面利用率 × 良率）",
+           "载板面积 = 膜面积 × 板面利用率 × 良率 ÷ 增层数", "```", "",
+           f"2024 年 ABF 膜需求 {f['film24']:.2f} 百万 m²（中泰证券）。三个换算系数都没有公开数，下面是按第一性原理给的区间：", ""]
+    rows = [[x["label"], f"{x['low']:g}", f"{x['mode']:g}", f"{x['high']:g}", x["unit"], x["note"]]
+            for k, x in a.items() if not k.startswith("ai_")]
+    out += _table(["系数", "低", "中", "高", "单位", "理由"], rows, right={1, 2, 3})
+    lo, hi = f["accel_all"]
+    out += ["",
+            f"- **全行业合格载板面积约 {t['low'] / 1000:.2f}–{t['high'] / 1000:.2f} 百万 m²，中间值 {t['mode'] / 1000:.2f}。**"
+            "区间差 3 倍左右，主要来自平均增层数：PC 载板层数少、面积大，服务器和 AI 载板层数多、面积小，两者的比例不知道。",
+            f"- 同一年 AI 加速器的载板面积（出货 × 每颗面积，没有尺寸的芯片按 Hopper 算）约 {lo:.1f}–{hi:.1f} 千 m²，"
+            f"只占全行业载板面积的 {_p(f['area_share'][0], 1)}–{_p(f['area_share'][1], 1)}。AI 载板层数多、良率低，"
+            f"用的膜按 {_n(a['ai_layers']['low'], 0)}–{_n(a['ai_layers']['high'], 0)} 层增层、"
+            f"{_p(a['ai_utilization']['low'], 0)}–{_p(a['ai_utilization']['high'], 0)} 利用率、"
+            f"{_p(a['ai_yield']['low'], 0)}–{_p(a['ai_yield']['high'], 0)} 良率算是 {f['accel_film'][0] / 1000:.2f}–{f['accel_film'][1] / 1000:.2f} 百万 m²，"
+            f"占全部膜的 {_p(f['film_share'][0], 1)}–{_p(f['film_share'][1], 1)}。"]
+    claims = "；".join(f"{c['source'].split('（')[0]} {c['period']} 年 {_p(c['value'], 0)}（{c['unit']}）" for c in f["claims"])
+    out += [f"- 机构说的 AI 占比是：{claims}。按面积或按膜算，AI 加速器只占几个百分点，差了一个数量级。"
+            "这些占比更可能是按金额算的：AI 载板面积是 PC 载板的好几倍、层数多一倍以上、良率更低，单价高得多，按金额的比例会高很多。"
+            "高盛的 26% 还包括服务器 CPU。",
+            f"- 2028 年膜需求预测 {f['film28']:.2f} 百万 m²，是 2024 年的 {f['film28'] / f['film24']:.1f} 倍；"
+            f"中泰证券说 2028 年的增层数约是 2025 年的 {f['layer_growth']:g} 倍，按这个粗算，载板面积约是 2024 年的 "
+            f"{f['film28'] / f['film24'] / f['layer_growth']:.1f} 倍（两个数的基准年不完全一致）。味之素 2026 年第二季度满载产能约 "
+            f"{f['ajinomoto']:g} 百万 m²/月（约 {f['ajinomoto'] * 12:.0f} 百万 m²/年），高于 2024 年的需求；"
+            "2028 年的需求预测要求味之素继续扩产。机构说的 2027 年载板短缺，主要在 T-glass 玻纤布和载板厂的产能。",
+            "- **结论：能用膜面积估全行业载板面积，但误差约 3 倍，而且拆不到买家。**它能做的是检查一类说法：某个买家或某类芯片的载板需求，"
+            "不可能超过膜面积能支持的总量。", ""]
     return out
 
 
 def _gaps_md() -> list[str]:
     return ["## 对不上的地方缺什么数据", "",
             "1. **载板按买家的用量**：完全没有。要核对，至少需要载板厂按客户的出货片数或面积（揖斐电、欣兴、景硕、南电、三星电机都不公布）。",
-            "2. **全行业载板面积**：只有 ABF 膜的面积（2024 年 1,417 万 m²）和 AI 占比，没有载板本身的面积和层数，没法和自下而上的数比。",
+            "2. **全行业载板面积**：只能从 ABF 膜面积反推（见上一节），平均增层数、板面利用率、良率都没有公开数，误差约 3 倍。",
             "3. **谷歌 TPU v5/v6、亚马逊 Trainium 的载板尺寸**：没有公开数，所以这两家只能算部分年份。",
             "4. **HBM 全行业位元的原文**：TrendForce 2023–2026 年的总量表只在搜索摘要里看到；按买家的份额哪组是 2024、哪组是 2025 也没在原文确认。",
             "5. **库存里的 HBM**：英伟达只公布原材料、在制品、成品的金额，不拆 HBM；AMD、谷歌、博通、封测厂的 HBM 库存都没有。",
@@ -356,7 +392,7 @@ def _gaps_md() -> list[str]:
 def json_files(r: dict) -> dict[str, dict]:
     meta = [{"label": "代码", "value": "src/stockanalysis/supplychain/reconcile.py"},
             {"label": "输入", "value": "data/supplychain/chip_content.csv、chip_mix.csv、units_by_family.csv、"
-                                     "epoch_components.csv、topdown.csv、reconcile_evidence.csv"}]
+                                     "epoch_components.csv、topdown.csv、reconcile_evidence.csv、film_assumptions.csv"}]
     hist = []
     for x in r["history"]:
         t = x["topdown"]
@@ -403,7 +439,12 @@ def json_files(r: dict) -> dict[str, dict]:
               "gap25_low": round(g["gap25"][0], 2), "gap25_high": round(g["gap25"][1], 2),
               "ibiden_grow_lo": round(ib["grow"][0], 2), "ibiden_grow_hi": round(ib["grow"][1], 2),
               "ibiden_nvda_lo": round(ib["ibiden_nvda"][0], 2), "ibiden_nvda_hi": round(ib["ibiden_nvda"][1], 2),
-              "ibiden_load": ib["ibiden_load"], "ibiden_share26": round(ib["share26"], 2)}]
+              "ibiden_load": ib["ibiden_load"], "ibiden_share26": round(ib["share26"], 2),
+              "film24": r["film"]["film24"],
+              "sub_total_lo": round(r["film"]["total"]["low"] / 1000, 2), "sub_total": round(r["film"]["total"]["mode"] / 1000, 2),
+              "sub_total_hi": round(r["film"]["total"]["high"] / 1000, 2),
+              "ai_area_share_lo": round(r["film"]["area_share"][0], 3), "ai_area_share_hi": round(r["film"]["area_share"][1], 3),
+              "ai_film_share_lo": round(r["film"]["film_share"][0], 3), "ai_film_share_hi": round(r["film"]["film_share"][1], 3)}]
     return {"reconcile_history.json": {"rows": hist, "meta": meta},
             "reconcile_packages.json": {"rows": pkg, "meta": meta},
             "reconcile_gens.json": {"rows": gens, "meta": meta},
