@@ -1,0 +1,157 @@
+{
+ "rows": [
+  {
+   "key": "2024|Hopper",
+   "year": 2024,
+   "family": "Hopper",
+   "chips": "H100、H200",
+   "units": 2.685,
+   "hbm": 2.085,
+   "cowos": 97.5,
+   "sub_lo": 8.12,
+   "sub_hi": 9.6
+  },
+  {
+   "key": "2024|H20",
+   "year": 2024,
+   "family": "H20",
+   "chips": "H20",
+   "units": 0.945,
+   "hbm": 0.764,
+   "cowos": 34.3,
+   "sub_lo": 2.86,
+   "sub_hi": 3.38
+  },
+  {
+   "key": "2024|Blackwell",
+   "year": 2024,
+   "family": "Blackwell",
+   "chips": "B200",
+   "units": 0.201,
+   "hbm": 0.353,
+   "cowos": 14.4,
+   "sub_lo": 1.21,
+   "sub_hi": 1.21
+  },
+  {
+   "key": "2025|Hopper",
+   "year": 2025,
+   "family": "Hopper",
+   "chips": "H100、H200",
+   "units": 0.689,
+   "hbm": 0.807,
+   "cowos": 25.0,
+   "sub_lo": 2.08,
+   "sub_hi": 2.46
+  },
+  {
+   "key": "2025|H20",
+   "year": 2025,
+   "family": "H20",
+   "chips": "H20",
+   "units": 0.575,
+   "hbm": 0.465,
+   "cowos": 20.9,
+   "sub_lo": 1.74,
+   "sub_hi": 2.06
+  },
+  {
+   "key": "2025|Blackwell",
+   "year": 2025,
+   "family": "Blackwell",
+   "chips": "B200",
+   "units": 1.719,
+   "hbm": 3.018,
+   "cowos": 122.8,
+   "sub_lo": 10.31,
+   "sub_hi": 10.31
+  },
+  {
+   "key": "2025|Blackwell Ultra",
+   "year": 2025,
+   "family": "Blackwell Ultra",
+   "chips": "B300",
+   "units": 1.501,
+   "hbm": 3.952,
+   "cowos": 107.2,
+   "sub_lo": 9.01,
+   "sub_hi": 9.57
+  },
+  {
+   "key": "2026|Hopper",
+   "year": 2026,
+   "family": "Hopper",
+   "chips": "H200",
+   "units": 0.119,
+   "hbm": 0.141,
+   "cowos": 4.3,
+   "sub_lo": 0.36,
+   "sub_hi": 0.43
+  },
+  {
+   "key": "2026|Blackwell",
+   "year": 2026,
+   "family": "Blackwell",
+   "chips": "B200",
+   "units": 0.737,
+   "hbm": 1.294,
+   "cowos": 52.6,
+   "sub_lo": 4.42,
+   "sub_hi": 4.42
+  },
+  {
+   "key": "2026|Blackwell Ultra",
+   "year": 2026,
+   "family": "Blackwell Ultra",
+   "chips": "B300",
+   "units": 4.137,
+   "hbm": 10.893,
+   "cowos": 295.5,
+   "sub_lo": 24.82,
+   "sub_hi": 26.37
+  },
+  {
+   "key": "2026|Rubin",
+   "year": 2026,
+   "family": "Rubin",
+   "chips": "R200",
+   "units": 0.202,
+   "hbm": 0.517,
+   "cowos": 24.9,
+   "sub_lo": 1.62,
+   "sub_hi": 2.02
+  },
+  {
+   "key": "2027|Blackwell Ultra",
+   "year": 2027,
+   "family": "Blackwell Ultra",
+   "chips": "B300",
+   "units": 4.74,
+   "hbm": 12.481,
+   "cowos": 338.6,
+   "sub_lo": 28.44,
+   "sub_hi": 30.22
+  },
+  {
+   "key": "2027|Rubin",
+   "year": 2027,
+   "family": "Rubin",
+   "chips": "R200",
+   "units": 2.91,
+   "hbm": 7.45,
+   "cowos": 359.3,
+   "sub_lo": 23.28,
+   "sub_hi": 29.1
+  }
+ ],
+ "meta": [
+  {
+   "label": "代码",
+   "value": "src/stockanalysis/supplychain/reconcile.py"
+  },
+  {
+   "label": "输入",
+   "value": "data/supplychain/chip_content.csv、chip_mix.csv、units_by_family.csv、epoch_components.csv、topdown.csv、reconcile_evidence.csv"
+  }
+ ]
+}

@@ -1,0 +1,38 @@
+{
+ "rows": [
+  {
+   "hbm24_top": 12.2,
+   "hbm24_bottom": 6.88,
+   "hbm24_ratio": 1.77,
+   "hbm25_ratio_low": 1.1,
+   "hbm25_ratio": 1.34,
+   "cowos25_min": 0.99,
+   "cowos25_max": 1.15,
+   "cowos24_total": 1.17,
+   "cowos25_total": 1.23,
+   "gap24": 5.32,
+   "explained24_hi": 3.11,
+   "inv24": 1.95,
+   "china_dec": 0.9,
+   "china_q4": 1.16,
+   "gap25_low": 1.77,
+   "gap25_high": 6.07,
+   "ibiden_grow_lo": 2.78,
+   "ibiden_grow_hi": 3.44,
+   "ibiden_nvda_lo": 1.39,
+   "ibiden_nvda_hi": 1.72,
+   "ibiden_load": 1.8,
+   "ibiden_share26": 0.5
+  }
+ ],
+ "meta": [
+  {
+   "label": "代码",
+   "value": "src/stockanalysis/supplychain/reconcile.py"
+  },
+  {
+   "label": "输入",
+   "value": "data/supplychain/chip_content.csv、chip_mix.csv、units_by_family.csv、epoch_components.csv、topdown.csv、reconcile_evidence.csv"
+  }
+ ]
+}

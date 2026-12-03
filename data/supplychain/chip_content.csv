@@ -1,0 +1,30 @@
+chip,buyer,family,hbm_gb,hbm_gen,stacks,packaging,ppw_epoch,pkg_yield_epoch,substrate_mm2_low,substrate_mm2_high,substrate_layers,source,url,note
+H100,英伟达,Hopper,80,HBM3,6 个位置 5 个启用,CoWoS-S,29,0.95,3025,3575,12–14,NVIDIA 技术博客 2022-03-22；Epoch BOM；经济日报 2026-08-08；鉅亨網 2026-08-18,https://developer.nvidia.com/blog/nvidia-hopper-architecture-in-depth/,载板 55×55 或 65×55 mm；H800 同
+H200,英伟达,Hopper,141,HBM3E,6,CoWoS-S,29,0.95,3025,3575,12–14,NVIDIA H200 页面；Epoch BOM,https://www.nvidia.com/en-us/data-center/h200/,堆叠数英伟达未公布；载板沿用 Hopper
+H20,英伟达,H20,96,HBM3,,CoWoS-S,29,0.95,3025,3575,12–14,Epoch BOM；媒体,https://epoch.ai/data/ai-chip-components-documentation/methodology,英伟达没有公开规格页；晶粒和 H100 相同
+B200,英伟达,Blackwell,192,HBM3E 8 层,8,CoWoS-L,16,0.875,6000,6000,14–16,NVIDIA；Epoch BOM；经济日报 2026-08-08,https://developer.nvidia.com/blog/inside-nvidia-blackwell-ultra-the-chip-powering-the-ai-factory-era/,含 GB200 和 B100；载板 80×75 mm；HGX 每颗可用约 180 GB
+B300,英伟达,Blackwell Ultra,288,HBM3E 12 层,8,CoWoS-L,16,0.875,6000,6375,14–16,NVIDIA 技术博客 2025-08-22；Epoch BOM；高盛 2026-04-23,https://developer.nvidia.com/blog/inside-nvidia-blackwell-ultra-the-chip-powering-the-ai-factory-era/,含 GB300；载板尺寸未公开，取 B200 的 80×75 到高盛"主流 AI 载板 75×85"
+R200,英伟达,Rubin,288,HBM4,8,CoWoS-L,9,,8000,10000,18–20,ServeTheHome 2026-10-31；Epoch；经济日报 2026-08-08；UAnalyze 2026-10-30,https://servethehome.com/nvidia-updates-rubin-gpu-specs-as-first-production-hardware-arrives,载板 80–100 × 100 mm；Epoch 只给每片 9 个，没给良率；NVL72 = 72 颗封装
+Rubin Ultra,英伟达,Rubin Ultra,1024,HBM4E,16,CoWoS-L,,,11858,11858,,heise 2026-03-17；万宝周刊 2026-03-31,https://heise.de/-11213103,载板 153×77.5 mm；2027 年下半年
+TPU v5e,谷歌 TPU 系,TPU v5,16,HBM2E,,CoWoS-S,60,0.97,,,,Google Cloud 文档；Epoch BOM,https://docs.cloud.google.com/tpu/docs/v5e,
+TPU v5p,谷歌 TPU 系,TPU v5,95,HBM2E,,CoWoS-S,36,0.97,,,,Google Cloud 文档；Epoch BOM,https://docs.cloud.google.com/tpu/docs/v5p,物理 96 GiB
+TPU v6e,谷歌 TPU 系,TPU v6,32,HBM3,,CoWoS-S,39,0.96,,,,Google Cloud 文档；Epoch BOM,https://docs.cloud.google.com/tpu/docs/v6e,
+TPU v7,谷歌 TPU 系,TPU v7,192,HBM3E,8,CoWoS-S,21,0.92,6400,6400,16–18,ServeTheHome Hot Chips 2025；Epoch BOM；富联网 2026-05-04,https://www.servethehome.com/googles-ironwood-tpu-swings-for-reasoning-model-leadership-at-hot-chips-2025/,载板约 80×80 mm
+TPU 8t,谷歌 TPU 系,TPU v8,216,,,,14,,10000,10000,18–22,Google Cloud 博客 2026-04-23；Epoch；富联网 2026-05-04,https://cloud.google.com/blog/products/compute/tpu-8t-and-tpu-8i-technical-deep-dive,载板约 100×100 mm（v8 统称）
+TPU 8i,谷歌 TPU 系,TPU v8,288,,,,11,,10000,10000,18–22,Google Cloud 博客 2026-04-23；Epoch；富联网 2026-05-04,https://cloud.google.com/blog/products/compute/tpu-8t-and-tpu-8i-technical-deep-dive,
+Trainium1,亚马逊,Trainium,32,HBM2E,,CoWoS-S,47,0.97,,,,Epoch BOM,https://epoch.ai/data/ai-chip-components-documentation/methodology,
+Trainium2,亚马逊,Trainium,96,HBM3,4,CoWoS-S/R,23,0.95,,,,AWS Neuron 文档；Epoch BOM,https://awsdocs-neuron.readthedocs-hosted.com/en/latest/general/arch/neuron-hardware/trainium2.html,
+Trainium3,亚马逊,Trainium,144,HBM3E 12 层,4,CoWoS-R,28,,,,,AWS 2025-12；Epoch,https://aws.amazon.com/about-aws/whats-new/2025/12/amazon-ec2-trn3-ultraservers,
+MI300X,AMD,MI300,192,HBM3,8,CoWoS-S,12,0.95,5530,5530,,AMD 规格；Epoch BOM；TechInsights,https://www.techinsights.com/blog/amd-instinct-mi300x-processor-floorplan-analysis,封装外形 76.8×72.0 mm，层数没公开
+MI300A,AMD,MI300,128,HBM3,8,CoWoS-S,15,0.95,,,,Epoch BOM,https://epoch.ai/data/ai-chip-components-documentation/methodology,
+MI325X,AMD,MI300,256,HBM3E,8,CoWoS-S,12,0.95,,,,AMD 规格；Epoch BOM,https://epoch.ai/data/ai-chip-components-documentation/methodology,
+MI355X,AMD,MI350,288,HBM3E 12 层,8,CoWoS-S,12,0.92,5614,5614,,AMD CDNA4 白皮书；Epoch BOM；ASCII 2025-06-30,https://weekly.ascii.jp/elem/000/004/295/4295416/2/,含 MI350X；封装外形 76.9×73.0 mm
+MI455X,AMD,MI400,432,HBM4,12,CoWoS-L,8,,,,,ServeTheHome 2026-08-12；Epoch,https://servethehome.com/amd-instinct-mi455x-deep-dive-cdna-5-marks-the-next-era-of-instinct/,
+MI450,AMD,MI400,288,HBM4,,CoWoS-L,8,,,,,AMD 手册（搜索摘要）；Epoch,https://www.amd.com/content/dam/amd/en/documents/products/accelerators/instinct/amd-instinct-mi450x-brochure.pdf,摩根士丹利说是 6 颗 HBM4 的 Meta 定制半尺寸版，和 288 GB 对不上
+Gaudi 3,英特尔,Gaudi,128,HBM2E,8,,,,,,,Intel 白皮书（搜索摘要）,https://cdrdv2-public.intel.com/817486/gaudi-3-ai-accelerator-white-paper.pdf,
+Maia 200,微软,Maia,216,HBM3E,,,,,,,,Microsoft 2026-01-26,https://techcommunity.microsoft.com/blog/azureinfrastructureblog/deep-dive-into-the-maia-200-architecture/4489312,
+MTIA 400,Meta,MTIA,288,,,,,,,,,Meta 博客 2026-03-11（搜索摘要）,https://ai.meta.com/blog/meta-mtia-scale-ai-chips-for-billions/,
+Ascend 910B,华为,Ascend,64,HBM2E,4,,,,,,,flopper（搜索摘要）,https://flopper.io/gpu/huawei-ascend-910b,
+Ascend 910C,华为,Ascend,128,HBM2E 8 层,8,,,,,,,Epoch 华为路线图 2026-09-04,https://epoch.ai/publications/huaweis-roadmap-to-2031,HBM 来自三星和海力士的库存（拆解）
+MI250X,AMD,MI200,128,HBM2E,8,EFB（不用 CoWoS）,,,,,,AMD 规格,https://www.amd.com/en/products/accelerators/instinct/mi200/mi250x.html,2024 年最后一批；不占 CoWoS
+MTIA 300,Meta,MTIA,216,,,,,,,,,Meta 博客 2026-03-11（搜索摘要）,https://ai.meta.com/blog/meta-mtia-scale-ai-chips-for-billions/,

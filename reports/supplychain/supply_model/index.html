@@ -121,6 +121,59 @@
       </table>
     </div>
     <p class="sm-muted">每颗算力收入来自英伟达 10-K 的算力收入除以出货颗数。供应链情景里每颗 B300 按约 5.07 万美元算，2025 年实际平均约 3.6 万美元。算力收入里还有 CPU 和整机部件，这只是提示单价可能偏高；单价偏高时，做到 75% 增长需要更多颗数。</p>
+    <p class="sm-muted">注意：芯片出货前 8–10 周就要用掉 CoWoS。2025 年的部分 CoWoS 用在 2026 年初才出货的 B300 上，所以"当年片数 ÷ 当年出货"比真正的每片封装数低。模型用的就是这种"按出货"的换算，增长速度和 2025 年差不多时可以直接用；2027 年增长放慢时会偏保守。</p>
+  </section>
+
+  <section class="sm-section" id="reconcile">
+    <h2>所有买家逐层核对：出货、HBM、CoWoS 对不对得上</h2>
+    <p class="sm-muted">每颗加速器 = 1 片载板 + 若干颗 HBM + 一块 CoWoS 中介层，所以同一个买家、同一年可以从三条路算。每个点是"自上而下 ÷ 自下而上"。2024–2025 年：内存厂和台积电的供给，对照 Epoch 按出货和规格算出的消耗（按消耗的季度）。2026–2027 年：用该买家的 HBM 或 CoWoS 推出的颗数，对照机构的出货预测。灰带是 0.85–1.15，落在里面算对得上。</p>
+    <div class="sm-legend" aria-hidden="true">
+      <span><i class="sm-key" data-key="0"></i>HBM（圆点）</span>
+      <span><i class="sm-key" data-key="1"></i>CoWoS（菱形）</span>
+    </div>
+    <div class="sm-chart dash-skeleton" data-draw="rcratio" data-source="reconcile_history reconcile_packages" role="img" aria-label="各买家各年自上而下与自下而上的比值"></div>
+    <p><b>CoWoS 基本对得上。</b>2025 年英伟达、谷歌、亚马逊、AMD 的比值在 <b data-draw="rc_c25min" data-source="reconcile_notes" data-field="cowos25_min" data-row="0">—</b>–<b data-draw="rc_c25max" data-source="reconcile_notes" data-field="cowos25_max" data-row="0">—</b> 之间；全行业总量多 <b data-draw="rc_c24" data-source="reconcile_notes" data-field="cowos24_total" data-row="0">—</b> 和 <b data-draw="rc_c25" data-source="reconcile_notes" data-field="cowos25_total" data-row="0">—</b> 倍，多出来的用在交换芯片、CPU 等别的芯片上。</p>
+    <p><b>HBM 在 2024 年对不上。</b>内存厂出货 <b data-draw="rc_h24t" data-source="reconcile_notes" data-field="hbm24_top" data-row="0">—</b> 十亿 Gb，已知芯片只用掉 <b data-draw="rc_h24b" data-source="reconcile_notes" data-field="hbm24_bottom" data-row="0">—</b>，多出 <b data-draw="rc_gap" data-source="reconcile_notes" data-field="gap24" data-row="0">—</b>。英伟达库存增加和中国在出口管制前的囤货，最多只能解释 <b data-draw="rc_expl" data-source="reconcile_notes" data-field="explained24_hi" data-row="0">—</b>。2025 年比值 <b data-draw="rc_h25lo" data-source="reconcile_notes" data-field="hbm25_ratio_low" data-row="0">—</b>–<b data-draw="rc_h25" data-source="reconcile_notes" data-field="hbm25_ratio" data-row="0">—</b>，大致对得上。TrendForce 给谷歌、亚马逊、AMD 的份额，换算出来是它们芯片实际用量的 1.5–2 倍，只有英伟达的份额和芯片用量接近。</p>
+    <p><b>2027 年三条路基本一致</b>，只有两处例外：摩根士丹利自己的 TPU 颗数预测（500 万）和它自己的 HBM、CoWoS 数对不上，后两者都指向约 730 万–780 万颗，和 DIGITIMES 的 800 万一致；它给亚马逊的 HBM 份额只够约 190 万颗 Trainium3，比美银和 DIGITIMES 的 255 万–300 万少。</p>
+    <p><b>载板按买家查不到。</b>没有任何公开来源给出英伟达、谷歌、亚马逊各用多少载板，只能用出货 × 每颗载板面积去算。用揖斐电粗对：英伟达的载板面积 2026 年是 2024 年的 <b data-draw="rc_ibg" data-source="reconcile_notes" data-field="ibiden_grow_lo" data-row="0">—</b>–<b data-draw="rc_ibg2" data-source="reconcile_notes" data-field="ibiden_grow_hi" data-row="0">—</b> 倍；揖斐电在英伟达里的份额从约 100% 降到约一半，所以揖斐电做的英伟达载板约涨 <b data-draw="rc_ibn" data-source="reconcile_notes" data-field="ibiden_nvda_lo" data-row="0">—</b>–<b data-draw="rc_ibn2" data-source="reconcile_notes" data-field="ibiden_nvda_hi" data-row="0">—</b> 倍。揖斐电自己说 2026 年负荷是 2024 年的 <b data-draw="rc_ibl" data-source="reconcile_notes" data-field="ibiden_load" data-row="0">—</b> 倍，方向和大小一致。</p>
+    <h2>2026–2027 年：三条路算出来的颗数（百万颗）</h2>
+    <p class="sm-muted">出货是各机构预测的中位数（括号里是最低到最高）。HBM 路 = 该买家的 HBM ÷ 每颗用量；CoWoS 路 = 用在加速器上的 CoWoS 片数 × 每片封装位置数 × 良率。2026 年的 CoWoS 有一部分用在 2027 年初出货的 Rubin 和 TPU v8 上，所以 CoWoS 路偏高；AMD 2026 年没有机构预测，0.45 是 Epoch 上半年 × 2，偏低。</p>
+    <div class="sm-tablewrap">
+      <table data-source="reconcile_packages" data-row-key="key">
+        <thead>
+          <tr>
+            <th data-field="year">年份</th>
+            <th data-field="buyer">买家</th>
+            <th class="sm-n" data-field="units">出货预测</th>
+            <th class="sm-n" data-field="hbm">HBM 路</th>
+            <th data-field="hbm_verdict">HBM 路 ÷ 出货</th>
+            <th class="sm-n" data-field="cowos">CoWoS 路</th>
+            <th data-field="cowos_verdict">CoWoS 路 ÷ 出货</th>
+            <th data-field="units_basis">出货预测来源</th>
+          </tr>
+        </thead>
+        <tbody data-draw="rcpkg"></tbody>
+      </table>
+    </div>
+    <h2>英伟达各代用掉多少</h2>
+    <p class="sm-muted">Hopper（H100、H200）→ Blackwell（B200）→ Blackwell Ultra（B300）→ Rubin（R200）→ Rubin Ultra（2027 年下半年）。Vera 不是 GPU，是接替 Grace 的 CPU；"Vera Rubin"指 Vera CPU 加 Rubin GPU 的整套平台。2026 年只到 10 月，2027 年是公司计划。用量含封装报废。</p>
+    <div class="sm-tablewrap">
+      <table data-source="reconcile_gens" data-row-key="key">
+        <thead>
+          <tr>
+            <th data-field="year">年份</th>
+            <th data-field="family">代</th>
+            <th data-field="chips">芯片</th>
+            <th class="sm-n" data-field="units">颗数（百万）</th>
+            <th class="sm-n" data-field="hbm">HBM（十亿 Gb）</th>
+            <th class="sm-n" data-field="cowos">CoWoS（千片）</th>
+            <th class="sm-n" data-field="sub_lo">载板面积（千 m²）</th>
+          </tr>
+        </thead>
+        <tbody data-draw="rcgen"></tbody>
+      </table>
+    </div>
+    <p class="sm-muted">完整的表（每颗芯片的规格、各机构的颗数预测、小买家的余数、每个数的来源）在仓库的 reports/supplychain/reconcile.md，由 <code>uv run stockanalysis reconcile</code> 生成。</p>
   </section>
 
   <section class="sm-section" id="chain">
@@ -185,7 +238,7 @@
       <li>载板没有公开的绝对产能，只能用公开的短缺比例倒推，而这些比例没说是否只算 AI 载板。</li>
       <li>需求结构固定在公司计划（B300 约占六成）。摩根士丹利认为 2027 年以 Rubin 为主（约 700 万颗），结构不同时每个环节的用量也不同。</li>
       <li>数据中心的电力和机房是否到位，属于需求一侧，不在这里。</li>
-      <li>回测只核验了 CoWoS 一个环节（每片封装颗数）和每颗收入；载板和 HBM 没有历年的英伟达分配数据，无法回测。</li>
+      <li>CoWoS 和 HBM 已按所有买家逐层核对（见上一节）；载板没有任何按买家的公开数，只能用载板厂的份额粗对英伟达一家。</li>
     </ul>
   </details>
 </div>
@@ -552,6 +605,121 @@
     d3.select(tbody).selectAll('tr').data(d.data, (r) => r.year).join('tr')
       .selectAll('td').data((r) => cols.map(([c, f]) => ({ c, v: f(r[c]) }))).join('td')
       .attr('class', (x) => ['wafers_k', 'units_m', 'ppw_mid', 'rev_per_gpu_k_mid'].includes(x.c) ? 'sm-n' : (x.c === 'note' ? 'sm-note' : null))
+      .text((x) => x.v);
+  });
+</script>
+
+<script>
+  // 逐层核对：说明里的数、比值图、两张表
+  [['rc_c25min', 'cowos25_min'], ['rc_c25max', 'cowos25_max'], ['rc_c24', 'cowos24_total'], ['rc_c25', 'cowos25_total'],
+   ['rc_h24t', 'hbm24_top'], ['rc_h24b', 'hbm24_bottom'], ['rc_gap', 'gap24'], ['rc_expl', 'explained24_hi'],
+   ['rc_h25lo', 'hbm25_ratio_low'], ['rc_h25', 'hbm25_ratio'], ['rc_ibg', 'ibiden_grow_lo'], ['rc_ibg2', 'ibiden_grow_hi'],
+   ['rc_ibn', 'ibiden_nvda_lo'], ['rc_ibn2', 'ibiden_nvda_hi'], ['rc_ibl', 'ibiden_load']].forEach(([name, field]) => {
+    dash.draw(name, (el) => {
+      const d = dash.data('reconcile_notes');
+      el.textContent = d.status === 'ok' && d.data.length ? (+d.data[0][field]).toFixed(field.startsWith('hbm24_t') ? 1 : 2) : '—';
+    });
+  });
+
+  dash.draw('rcratio', (el) => {
+    const h = dash.data('reconcile_history'), p = dash.data('reconcile_packages');
+    if (h.status === 'loading' || p.status === 'loading') return;
+    el.classList.remove('dash-skeleton');
+    if (h.status !== 'ok' || p.status !== 'ok') { el.replaceChildren(); el.textContent = h.status === 'error' || p.status === 'error' ? '这张图的数据没有加载出来。' : '—'; return; }
+    const unit = { HBM: '十亿 Gb', CoWoS: '千片' };
+    const rows = [];
+    const order = ['英伟达', '谷歌 TPU 系', '亚马逊', 'AMD', '全行业'];
+    [2024, 2025].forEach((y) => order.forEach((b) => {
+      const pts = ['HBM', 'CoWoS'].map((t) => h.data.find((r) => +r.year === y && r.buyer === b && r.tier === t))
+        .filter((r) => r && r.ratio != null).map((r) => ({ tier: r.tier, v: +r.ratio, verdict: r.verdict,
+          lines: [r.tier + ' 比值 ' + (+r.ratio).toFixed(2) + ' · ' + r.verdict, y + ' 年 ' + b,
+            '自上而下 ' + (+r.topdown).toFixed(r.tier === 'HBM' ? 2 : 0) + ' ' + unit[r.tier] + '（' + r.source + '）',
+            'Epoch 按消耗 ' + (+r.bottomup).toFixed(r.tier === 'HBM' ? 2 : 0) + '；按出货 ' + (r.sales_timed == null ? '—' : (+r.sales_timed).toFixed(r.tier === 'HBM' ? 2 : 0))] }));
+      if (pts.length) rows.push({ year: y, buyer: b, pts });
+    }));
+    [2026, 2027].forEach((y) => order.forEach((b) => {
+      const r = p.data.find((x) => +x.year === y && x.buyer === b);
+      if (!r) return;
+      const pts = [['HBM', 'hbm'], ['CoWoS', 'cowos']].filter(([, k]) => r[k + '_ratio'] != null).map(([t, k]) => ({ tier: t, v: +r[k + '_ratio'], verdict: r[k + '_verdict'],
+        lines: [t + ' 路 ÷ 出货 ' + (+r[k + '_ratio']).toFixed(2) + ' · ' + r[k + '_verdict'], y + ' 年 ' + b,
+          t + ' 路 ' + (+r[k]).toFixed(2) + ' 百万颗；出货预测 ' + (+r.units).toFixed(2), r.units_basis] }));
+      if (pts.length) rows.push({ year: y, buyer: b, pts });
+    }));
+    el.replaceChildren();
+    const W = Math.max(300, el.clientWidth);
+    const narrow = W < 520;
+    const rowH = narrow ? 34 : 24, top = 26, bottom = 28, gapY = 10;
+    const years = [...new Set(rows.map((r) => r.year))];
+    const H = top + rows.length * rowH + (years.length - 1) * gapY + bottom;
+    const svg = d3.select(el).append('svg').attr('width', W).attr('height', H)
+      .attr('role', 'img').attr('aria-label', rows.map((r) => r.year + ' ' + r.buyer + ' ' + r.pts.map((q) => q.tier + ' ' + q.v.toFixed(2)).join(' ')).join('；'));
+    const labels = rows.map((r) => r.year + ' · ' + r.buyer);
+    const labelW = narrow ? 0 : smTextWidth(svg, labels, 'sm-label') + 14;
+    const x = d3.scaleLog().domain([0.5, 2.5]).range([labelW + 6, W - 12]).clamp(true);
+    const yPos = [];
+    let yy = top;
+    rows.forEach((r, i) => { if (i && r.year !== rows[i - 1].year) yy += gapY; yPos.push(yy + rowH / 2 + (narrow ? 6 : 0)); yy += rowH; });
+    svg.append('rect').attr('x', x(0.85)).attr('width', x(1.15) - x(0.85)).attr('y', top - 6).attr('height', H - top - bottom + 6)
+      .style('fill', 'var(--cds-chart-muted)').attr('opacity', 0.18);
+    const ticks = [0.5, 0.75, 1, 1.5, 2, 2.5];
+    svg.append('g').selectAll('line').data(ticks).join('line').attr('x1', (t) => x(t)).attr('x2', (t) => x(t))
+      .attr('y1', top - 6).attr('y2', H - bottom).style('stroke', (t) => t === 1 ? 'var(--cds-chart-reference)' : 'var(--cds-chart-grid)')
+      .attr('stroke-width', (t) => t === 1 ? 1.5 : 1);
+    svg.append('g').selectAll('text').data(ticks).join('text').attr('x', (t) => x(t)).attr('y', H - bottom + 18)
+      .attr('text-anchor', 'middle').text((t) => t);
+    svg.append('text').attr('class', 'sm-ref-label').attr('x', x(1)).attr('y', top - 10).attr('text-anchor', 'middle').text('对得上（0.85–1.15）');
+    const g = svg.append('g').selectAll('g').data(rows).join('g');
+    g.append('text').attr('class', 'sm-label').attr('x', narrow ? labelW + 6 : 0)
+      .attr('y', (d, i) => narrow ? yPos[i] - 11 : yPos[i] + 4).style('font-size', narrow ? '12px' : null)
+      .text((d) => d.year + ' · ' + d.buyer);
+    const color = (t) => dash.colors[t === 'HBM' ? 0 : 1];
+    const sym = (t) => d3.symbol().type(t === 'HBM' ? d3.symbolCircle : d3.symbolDiamond).size(t === 'HBM' ? 70 : 80)();
+    const tip = smTip(el);
+    rows.forEach((r, i) => {
+      if (r.pts.length === 2) {
+        svg.append('line').attr('x1', x(r.pts[0].v)).attr('x2', x(r.pts[1].v)).attr('y1', yPos[i]).attr('y2', yPos[i])
+          .style('stroke', 'var(--cds-chart-grid)').attr('stroke-width', 2);
+      }
+      r.pts.forEach((q) => {
+        svg.append('path').attr('d', sym(q.tier)).attr('transform', `translate(${x(q.v)},${yPos[i]})`)
+          .style('fill', color(q.tier)).style('stroke', 'var(--color-bg)').attr('stroke-width', 2);
+        svg.append('circle').attr('cx', x(q.v)).attr('cy', yPos[i]).attr('r', 11).style('fill', 'transparent').attr('tabindex', 0)
+          .on('pointermove focus', function (ev) {
+            const e = ev.clientX != null ? ev : { clientX: el.getBoundingClientRect().left + x(q.v), clientY: this.getBoundingClientRect().top };
+            tip.show(e, q.lines.filter(Boolean));
+          })
+          .on('pointerleave blur', () => tip.hide());
+      });
+    });
+  });
+
+  dash.draw('rcpkg', (tbody) => {
+    const d = dash.data('reconcile_packages');
+    if (d.status !== 'ok') { tbody.replaceChildren(); return; }
+    const f = (v) => (v == null || v === '') ? '—' : (+v).toFixed(2);
+    const rng = (lo, mid, hi) => (lo == null || Math.abs(+hi - +lo) < 0.005) ? f(mid) : f(mid) + '（' + f(lo) + '–' + f(hi) + '）';
+    const cols = [['year', (r) => r.year], ['buyer', (r) => r.buyer], ['units', (r) => rng(r.units_low, r.units, r.units_high)],
+      ['hbm', (r) => rng(r.hbm_low, r.hbm, r.hbm_high)], ['hbm_verdict', (r) => r.hbm_ratio == null ? '—' : f(r.hbm_ratio) + ' ' + r.hbm_verdict],
+      ['cowos', (r) => rng(r.cowos_low, r.cowos, r.cowos_high)], ['cowos_verdict', (r) => r.cowos_ratio == null ? '—' : f(r.cowos_ratio) + ' ' + r.cowos_verdict],
+      ['units_basis', (r) => r.units_basis || '—']];
+    const num = new Set(['units', 'hbm', 'cowos']);
+    d3.select(tbody).selectAll('tr').data(d.data, (r) => r.key).join('tr')
+      .selectAll('td').data((r) => cols.map(([c, fn]) => ({ c, v: fn(r) }))).join('td')
+      .attr('class', (x) => num.has(x.c) ? 'sm-n' : (x.c === 'units_basis' ? 'sm-note' : null))
+      .text((x) => x.v);
+  });
+
+  dash.draw('rcgen', (tbody) => {
+    const d = dash.data('reconcile_gens');
+    if (d.status !== 'ok') { tbody.replaceChildren(); return; }
+    const lab = (y) => +y === 2026 ? '2026（到 10 月）' : (+y === 2027 ? '2027（计划）' : String(y));
+    const cols = [['year', (r) => lab(r.year)], ['family', (r) => r.family], ['chips', (r) => r.chips], ['units', (r) => (+r.units).toFixed(2)],
+      ['hbm', (r) => (+r.hbm).toFixed(2)], ['cowos', (r) => d3.format(',.0f')(+r.cowos)],
+      ['sub_lo', (r) => Math.abs(+r.sub_hi - +r.sub_lo) < 0.05 ? (+r.sub_lo).toFixed(1) : (+r.sub_lo).toFixed(1) + '–' + (+r.sub_hi).toFixed(1)]];
+    const num = new Set(['units', 'hbm', 'cowos', 'sub_lo']);
+    d3.select(tbody).selectAll('tr').data(d.data, (r) => r.key).join('tr')
+      .selectAll('td').data((r) => cols.map(([c, fn]) => ({ c, v: fn(r) }))).join('td')
+      .attr('class', (x) => num.has(x.c) ? 'sm-n' : null)
       .text((x) => x.v);
   });
 </script>
